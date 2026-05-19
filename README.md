@@ -111,7 +111,7 @@ video = pipe(
 export_to_video(video, "anyflow_t2v.mp4", fps=16)
 ```
 
-For the FAR variant (T2V / I2V / V2V via `context_sequence`):
+For the FAR variant (T2V / I2V / V2V via the `video` or pre-encoded `video_latents` kwarg):
 
 ```python
 import torch
@@ -131,7 +131,33 @@ video = pipe(
 export_to_video(video, "anyflow_far_t2v.mp4", fps=16)
 ```
 
-The same checkpoints also work with the `demo.py` and training entry points in this repository. See the [diffusers AnyFlow docs](https://huggingface.co/docs/diffusers/api/pipelines/anyflow) for the full reference.
+For image-to-video, pass a single-frame video tensor of shape `(B, C, T, H, W)` in `[0, 1]` via the `video` kwarg:
+
+```python
+import numpy as np
+import torch
+from diffusers import AnyFlowFARPipeline
+from diffusers.utils import export_to_video, load_image
+
+pipe = AnyFlowFARPipeline.from_pretrained(
+    "nvidia/AnyFlow-FAR-Wan2.1-1.3B-Diffusers",
+    torch_dtype=torch.bfloat16,
+).to("cuda")
+
+first_frame = load_image("path/to/first_frame.png").resize((832, 480))
+arr = np.asarray(first_frame).astype("float32") / 255.0
+context = torch.from_numpy(arr).permute(2, 0, 1).unsqueeze(0).unsqueeze(2).to("cuda")  # (1, 3, 1, 480, 832)
+
+video = pipe(
+    prompt="a cat walks across a sunlit lawn",
+    video=context,
+    num_inference_steps=4,
+    num_frames=81,
+).frames[0]
+export_to_video(video, "anyflow_far_i2v.mp4", fps=16)
+```
+
+For video-to-video continuation, use a multi-frame `video` tensor (with `T = 4n + 1` frames). To skip VAE encoding when the conditioning latents are already on disk, pass them as `video_latents=<tensor>` instead. The same checkpoints also work with the `demo.py` and training entry points in this repository. See the [diffusers AnyFlow docs](https://huggingface.co/docs/diffusers/api/pipelines/anyflow) for the full reference.
 
 
 ## 📊 Evaluation
