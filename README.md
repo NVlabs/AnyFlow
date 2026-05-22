@@ -131,7 +131,7 @@ video = pipe(
 export_to_video(video, "anyflow_far_t2v.mp4", fps=16)
 ```
 
-For image-to-video, pass a single-frame video tensor of shape `(B, C, T, H, W)` in `[0, 1]` via the `video` kwarg:
+For image-to-video, pass a single-frame video tensor of shape `(B, T, C, H, W)` in `[0, 1]` via the `video` kwarg:
 
 ```python
 import numpy as np
@@ -146,7 +146,7 @@ pipe = AnyFlowFARPipeline.from_pretrained(
 
 first_frame = load_image("path/to/first_frame.png").resize((832, 480))
 arr = np.asarray(first_frame).astype("float32") / 255.0
-context = torch.from_numpy(arr).permute(2, 0, 1).unsqueeze(0).unsqueeze(2).to("cuda")  # (1, 3, 1, 480, 832)
+context = torch.from_numpy(arr).permute(2, 0, 1).unsqueeze(0).unsqueeze(1).to("cuda")  # (1, 1, 3, 480, 832)
 
 video = pipe(
     prompt="a cat walks across a sunlit lawn",
