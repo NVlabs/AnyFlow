@@ -115,11 +115,27 @@ class ConvertAnyflowToDiffusersConfig:
     model_path: str = MISSING
     # Output directory; the variant name is appended automatically (matches the released layout).
     model_save_dir: str = MISSING
+    # Scheduler hyperparameters. Defaults match the released AnyFlow distillation recipe; override
+    # when converting a checkpoint trained with a different schedule (e.g. a higher-resolution run
+    # that re-tuned `shift`). Reading from the training yaml is also fine — just pass the value.
+    shift: float = 5.0
+    num_train_timesteps: int = 1000
+    # Which state dict to read from the .pt. `ema` is the released setting; `model_state_dict_g`
+    # is the raw (non-EMA) generator weights, useful for ablation runs.
+    source: str = 'ema'
 
 
-def build_pipeline(model_type: str, model_path: str):
+def build_pipeline(
+    model_type: str,
+    model_path: str,
+    shift: float = 5.0,
+    num_train_timesteps: int = 1000,
+    source: str = 'ema',
+):
     if model_type not in VARIANTS:
         raise ValueError(f'Unknown model_type {model_type!r}. Choices: {list(VARIANTS)}.')
+    if source not in {'ema', 'model_state_dict_g'}:
+        raise ValueError(f"Unknown source {source!r}. Choices: 'ema', 'model_state_dict_g'.")
     spec = VARIANTS[model_type]
 
     # Construct the diffusers transformer with the variant's per-variant config (FAR adds
@@ -138,7 +154,13 @@ def build_pipeline(model_type: str, model_path: str):
     # trust. `strict=False` accommodates the EMA bookkeeping keys; tensor keys are bit-exact
     # compatible between FAR_Wan_Transformer3DModel and the diffusers AnyFlow classes (verified
     # against the released NVlabs checkpoints).
-    state_dict = torch.load(model_path, map_location='cpu', weights_only=False)['ema']
+    raw = torch.load(model_path, map_location='cpu', weights_only=False)
+    if source not in raw:
+        raise KeyError(
+            f"Checkpoint at {model_path!r} has no key {source!r}. "
+            f"Available top-level keys: {list(raw.keys())[:8]}."
+        )
+    state_dict = raw[source]
     missing, unexpected = transformer.load_state_dict(state_dict, strict=False)
     if unexpected:
         head = ', '.join(unexpected[:5]) + ('...' if len(unexpected) > 5 else '')
@@ -149,7 +171,7 @@ def build_pipeline(model_type: str, model_path: str):
 
     transformer = transformer.to('cuda', dtype=torch.bfloat16)
 
-    scheduler = FlowMapEulerDiscreteScheduler(num_train_timesteps=1000, shift=5.0)
+    scheduler = FlowMapEulerDiscreteScheduler(num_train_timesteps=num_train_timesteps, shift=shift)
 
     pipeline = spec['pipeline_cls'].from_pretrained(
         spec['base_model'],
@@ -169,6 +191,15 @@ if __name__ == '__main__':
     save_dir = os.path.join(cfg.model_save_dir, cfg.model_type)
     os.makedirs(save_dir, exist_ok=True)
 
-    pipeline = build_pipeline(cfg.model_type, cfg.model_path)
+    pipeline = build_pipeline(
+        cfg.model_type,
+        cfg.model_path,
+        shift=cfg.shift,
+        num_train_timesteps=cfg.num_train_timesteps,
+        source=cfg.source,
+    )
     pipeline.save_pretrained(save_dir)
-    logger.info('Saved %s pipeline to %s', cfg.model_type, save_dir)
+    logger.info(
+        'Saved %s pipeline to %s (scheduler: shift=%s num_train_timesteps=%s, source=%s)',
+        cfg.model_type, save_dir, cfg.shift, cfg.num_train_timesteps, cfg.source,
+    )
