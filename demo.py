@@ -27,6 +27,7 @@ from torchvision import transforms
 from far.models.transformer_far_wan_model import FAR_Wan_Transformer3DModel
 from far.pipelines.pipeline_far_wan_anyflow import FARWanAnyFlowPipeline
 from far.pipelines.pipeline_wan_anyflow import WanAnyFlowPipeline
+from far.utils.lora_adapter import load_transformer_lora
 from far.utils.video_util import select_frame_indices
 from far.utils.vis_util import draw_rectangle
 
@@ -43,10 +44,15 @@ class DemoConfig:
     task_type: str = 't2v'
     # Where to write demo_*.mp4.
     save_dir: str = MISSING
+    # Optional PEFT LoRA safetensors path. AnyFlow sidecar tensors are loaded when present.
+    lora_path: str | None = None
+    lora_adapter_name: str = 'anyflow'
 
 
-def inference_causal_demo(model_path, task_type, save_dir):
+def inference_causal_demo(model_path, task_type, save_dir, lora_path=None, lora_adapter_name='anyflow'):
     transformer = FAR_Wan_Transformer3DModel.from_pretrained(model_path, subfolder='transformer')
+    if lora_path:
+        load_transformer_lora(transformer, lora_path, adapter_name=lora_adapter_name)
     pipeline = FARWanAnyFlowPipeline.from_pretrained(model_path, transformer=transformer).to('cuda', dtype=torch.bfloat16)
 
     os.makedirs(save_dir, exist_ok=True)
@@ -110,8 +116,10 @@ def inference_causal_demo(model_path, task_type, save_dir):
         raise NotImplementedError
 
 
-def inference_bidirectional_demo(model_path, task_type, save_dir):
+def inference_bidirectional_demo(model_path, task_type, save_dir, lora_path=None, lora_adapter_name='anyflow'):
     transformer = FAR_Wan_Transformer3DModel.from_pretrained(model_path, subfolder='transformer')
+    if lora_path:
+        load_transformer_lora(transformer, lora_path, adapter_name=lora_adapter_name)
     pipeline = WanAnyFlowPipeline.from_pretrained(model_path, transformer=transformer).to('cuda', dtype=torch.bfloat16)
     os.makedirs(save_dir, exist_ok=True)
 
@@ -137,9 +145,21 @@ if __name__ == '__main__':
         OmegaConf.from_cli(),
     )
     if 'AnyFlow-FAR' in cfg.model_path:
-        inference_causal_demo(cfg.model_path, task_type=cfg.task_type, save_dir=cfg.save_dir)
+        inference_causal_demo(
+            cfg.model_path,
+            task_type=cfg.task_type,
+            save_dir=cfg.save_dir,
+            lora_path=cfg.lora_path,
+            lora_adapter_name=cfg.lora_adapter_name,
+        )
     elif 'AnyFlow-Wan' in cfg.model_path:
-        inference_bidirectional_demo(cfg.model_path, task_type=cfg.task_type, save_dir=cfg.save_dir)
+        inference_bidirectional_demo(
+            cfg.model_path,
+            task_type=cfg.task_type,
+            save_dir=cfg.save_dir,
+            lora_path=cfg.lora_path,
+            lora_adapter_name=cfg.lora_adapter_name,
+        )
     else:
         raise NotImplementedError
 
@@ -150,6 +170,7 @@ CLI variables:
   model_path   — Diffusers folder path.
   task_type    — t2v | ti2v | tv2v (default: t2v).
   save_dir     — Output directory for demo_*.mp4.
+  lora_path    — Optional PEFT LoRA safetensors path.
 
 Example (from repository root):
 python demo.py \
