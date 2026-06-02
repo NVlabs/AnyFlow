@@ -19,7 +19,6 @@ import os
 import random
 
 import torch
-import torch.distributed as dist
 import torch.nn as nn
 from diffusers.configuration_utils import ConfigMixin, register_to_config
 from diffusers.models import AutoencoderKLWan
@@ -38,7 +37,14 @@ from far.metrics.vbench_i2v import VBenchI2VEvaluator
 from far.models import build_model
 from far.pipelines import build_pipeline
 from far.schedulers.scheduling_flowmap_euler_discrete import FlowMapDiscreteScheduler
-from far.utils.dist_util import all_ranks_path_exists, check_video, fsdp2_wrap, get_dist_rank, get_world_size, reduce_loss
+from far.anyflow.ops import (
+    apply_diffusion_consistency_rows,
+    central_difference,
+    rescale_diffusion_consistency_loss,
+    sample_endpoint_pair,
+    target_with_derivative,
+)
+from far.utils.dist_util import all_ranks_path_exists, check_video, fsdp2_wrap, reduce_loss
 from far.utils.ema_util import ShardEMA
 from far.utils.logger_util import get_logger
 from far.utils.lora_util import filter_learnable_module
@@ -230,31 +236,14 @@ class FAR_Wan_AnyFlow_Pretrain_Trainer(nn.Module, ConfigMixin):
         return latents, far_config['chunk_partition'][:num_sampled_chunks]
 
     def sample_timestep(self, batch_size, dtype, device):
-
-        t_1 = torch.rand(batch_size, dtype=dtype, device=device)
-        t_2 = torch.rand(batch_size, dtype=dtype, device=device)
-
-        # t is the larger one, and r is the smaller one
-        t = torch.maximum(t_1, t_2)
-        r = torch.minimum(t_1, t_2)
-
-        global_start_idx = get_dist_rank() * batch_size
-        total_global_bsz = get_world_size() * batch_size
-
-        n_diffusion = round(self.config.flowmap_cfg['diffusion_ratio'] * total_global_bsz)
-        n_consistency = round(self.config.flowmap_cfg['consistency_ratio'] * total_global_bsz)
-        is_diffusion = torch.zeros(batch_size, dtype=torch.bool, device=device)
-
-        for batch_idx in range(batch_size):
-            if global_start_idx + batch_idx < n_diffusion:
-                r[batch_idx] = t[batch_idx]
-                is_diffusion[batch_idx] = True
-            elif global_start_idx + batch_idx < n_diffusion + n_consistency:
-                r[batch_idx] = 0
-            else:
-                pass
-
-        return t, r, is_diffusion
+        t, r = sample_endpoint_pair(batch_size, dtype=dtype, device=device)
+        endpoints = apply_diffusion_consistency_rows(
+            t,
+            r,
+            self.config.flowmap_cfg['diffusion_ratio'],
+            self.config.flowmap_cfg['consistency_ratio'],
+        )
+        return endpoints.t, endpoints.r, endpoints.is_diffusion
 
     @torch.no_grad()
     def compute_central_difference(self, noisy_latents, latents, noise, context_latents, context_timestep, t, r, prompt_embeds, guidance, chunk_partition):
@@ -265,18 +254,17 @@ class FAR_Wan_AnyFlow_Pretrain_Trainer(nn.Module, ConfigMixin):
                 clean_hidden_states=latents, clean_timestep=torch.zeros_like(t), encoder_hidden_states=prompt_embeds, return_dict=False)
 
         v_pred = noise - latents
-
-        # t_plus_epsilon
-        t_plus = t + self.config.flowmap_cfg['epsilon']
-        noisy_latents_plus = noisy_latents + v_pred * (self.config.flowmap_cfg['epsilon'] / self.scheduler.config.num_train_timesteps)
-        noise_pred_plus = u_func(noisy_latents_plus, t_plus, r)
-
-        # t_minus_epsilon
-        t_minus = t - self.config.flowmap_cfg['epsilon']
-        noisy_latents_minus = noisy_latents - v_pred * (self.config.flowmap_cfg['epsilon'] / self.scheduler.config.num_train_timesteps)
-        noise_pred_minus = u_func(noisy_latents_minus, t_minus, r)
-
-        return (noise_pred_plus - noise_pred_minus) / (2 * self.config.flowmap_cfg['epsilon'] * guidance)
+        epsilon = self.config.flowmap_cfg['epsilon']
+        return central_difference(
+            u_func,
+            noisy_latents,
+            v_pred,
+            t,
+            r,
+            eps=epsilon,
+            sample_eps_scale=epsilon / self.scheduler.config.num_train_timesteps,
+            guidance=guidance,
+        )
 
     def pixel_loss(self, latents, prompt_embeds, iters):
         self.transformer.train()
@@ -377,17 +365,12 @@ class FAR_Wan_AnyFlow_Pretrain_Trainer(nn.Module, ConfigMixin):
 
         dF_dt = self.compute_central_difference(noisy_latents, latents, noise, context_latents, context_timestep, t, r, prompt_embeds, guidance, chunk_partition)  # noqa: E501
 
-        target = (noise - latents) - (t - r).view(batch_size, num_frames, 1, 1, 1) * dF_dt
+        target = target_with_derivative(noise - latents, t - r, dF_dt)
 
         loss = torch.mean(((noise_pred.float() - target.float()) ** 2).reshape(batch_size, -1), dim=-1)
         weight = self.scheduler.get_train_weight(t).to(latents.device)
         loss = (loss.unsqueeze(-1) * weight).mean(-1)
-
-        with torch.no_grad():
-            global_loss = torch.cat(dist.nn.all_gather(loss), dim=0)
-            global_diffusion_mask = torch.cat(dist.nn.all_gather(is_diffusion), dim=0)
-            scale_weight = global_loss[global_diffusion_mask].mean() / (loss[~is_diffusion] + 1e-5)
-        loss[~is_diffusion] = loss[~is_diffusion] * scale_weight
+        loss = rescale_diffusion_consistency_loss(loss, is_diffusion)
 
         return loss.mean()
 

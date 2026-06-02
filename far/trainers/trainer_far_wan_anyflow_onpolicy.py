@@ -27,6 +27,7 @@ from peft import LoraConfig, get_peft_model
 from far.models import build_model
 from far.pipelines import build_pipeline
 from far.schedulers.scheduling_flowmap_euler_discrete import FlowMapDiscreteScheduler
+from far.anyflow.ops import dmd_kl_grad, dmd_loss
 from far.trainers.trainer_far_wan_anyflow_pretrain import FAR_Wan_AnyFlow_Pretrain_Trainer
 from far.utils.dist_util import all_ranks_path_exists, dist_barrier, fsdp2_wrap, is_main_process  # noqa: F401
 from far.utils.logger_util import get_logger
@@ -137,17 +138,7 @@ class FAR_Wan_AnyFlow_OnPolicy_Trainer(FAR_Wan_AnyFlow_Pretrain_Trainer):
         else:
             pred_real_video = pred_real_video_cond
 
-        # Step 3: Compute the DMD gradient.
-        grad = (pred_fake_video - pred_real_video)
-
-        if normalization:
-            # Step 4: Gradient normalization.
-            p_real = (pred_video - pred_real_video)
-            normalizer = torch.abs(p_real).mean(dim=[1, 2, 3, 4], keepdim=True)
-            grad = grad / normalizer
-        grad = torch.nan_to_num(grad)
-
-        return grad
+        return dmd_kl_grad(pred_fake_video, pred_real_video, pred_video, normalization=normalization)
 
     def generator_loss(self, latents, prompt_embeds):
         self.transformer.train()
@@ -192,8 +183,7 @@ class FAR_Wan_AnyFlow_OnPolicy_Trainer(FAR_Wan_AnyFlow_Pretrain_Trainer):
                 prompt_embeds=prompt_embeds
             )
 
-        dmd_loss = self.config.dmd_cfg['dmd_weight'] * F.mse_loss(pred_video.double(), (pred_video.double() - grad.double()).detach(), reduction='mean')
-        return dmd_loss
+        return dmd_loss(pred_video, grad, self.config.dmd_cfg['dmd_weight'])
 
     def discriminator_loss(self, latents, prompt_embeds):
 

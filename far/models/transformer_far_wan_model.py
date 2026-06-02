@@ -37,6 +37,7 @@ from diffusers.utils import logging
 from einops import rearrange
 from torch.nn.attention.flex_attention import create_block_mask, flex_attention
 
+from far.anyflow.causal_masks import to_flex_block_mask, wan_layout_from_far_cfg
 from far.utils.registry import MODEL_REGISTRY
 
 logger = logging.get_logger(__name__)  # pylint: disable=invalid-name
@@ -766,115 +767,8 @@ class FAR_Wan_Transformer3DModel(ModelMixin, ConfigMixin, PeftAdapterMixin, From
         return hidden_states
 
     def _build_causal_mask(self, far_cfg, clean_hidden_states, device, dtype):
-        chunk_partition = far_cfg['chunk_partition']
-
-        noise_seq_len = clean_seq_len = far_cfg['num_full_frames'] * far_cfg['full_token_per_frame']
-        context_seq_len = far_cfg['num_compressed_frames'] * far_cfg['compressed_token_per_frame']
-
-        noise_start = context_seq_len
-        noise_end = noise_start + noise_seq_len
-
-        clean_start = context_seq_len + noise_seq_len
-        clean_end = clean_start + clean_seq_len
-
-        if clean_hidden_states is not None:
-            real_seq_len = context_seq_len + noise_seq_len + clean_seq_len
-        else:
-            real_seq_len = context_seq_len + noise_seq_len
-
-        padded_seq_len = int(math.ceil(real_seq_len / 128.0) * 128.0)
-
-        if clean_hidden_states is not None:
-            context_chunk_partition, noise_chunk_partition = chunk_partition[:far_cfg['num_compressed_chunk']], chunk_partition[far_cfg['num_compressed_chunk']:]  # noqa: E501
-
-            if len(context_chunk_partition) != 0:
-                context_frame_idx = torch.cat([torch.ones(chunk_len * far_cfg['compressed_token_per_frame'], device=device) * chunk_idx for chunk_idx, chunk_len in enumerate(context_chunk_partition)])  # noqa: E501
-            else:
-                context_frame_idx = None
-            noise_frame_idx = clean_frame_idx = torch.cat([torch.ones(chunk_len * far_cfg['full_token_per_frame'], device=device) * (chunk_idx + len(context_chunk_partition)) for chunk_idx, chunk_len in enumerate(noise_chunk_partition)])  # noqa: E501
-            pad_frame_idx = torch.zeros(padded_seq_len - real_seq_len, device=device)
-
-            if len(context_chunk_partition) != 0:
-                frame_idx = torch.cat([context_frame_idx, noise_frame_idx, clean_frame_idx, pad_frame_idx], dim=0)
-            else:
-                frame_idx = torch.cat([noise_frame_idx, clean_frame_idx, pad_frame_idx], dim=0)
-
-            def mask_mod(b, h, q_idx, kv_idx):
-                # q_idx, kv_idx: LongTensor, range: [0, padded_seq_len)
-
-                # 1) whether is padding
-                is_padding = (q_idx >= real_seq_len) | (kv_idx >= real_seq_len)
-
-                # 3) chunk casual
-                base = frame_idx[q_idx] >= frame_idx[kv_idx]
-
-                # 4) interval mask
-                q_is_context = q_idx < context_seq_len  # noqa: F841
-                q_is_noise = (q_idx >= noise_start) & (q_idx < noise_end)
-                q_is_clean = (q_idx >= clean_start) & (q_idx < clean_end)
-
-                k_is_context = kv_idx < context_seq_len  # noqa: F841
-                k_is_noise = (kv_idx >= noise_start) & (kv_idx < noise_end)
-                k_is_clean = (kv_idx >= clean_start) & (kv_idx < clean_end)
-
-                # 5) clean -> noise: disallowed
-                is_clean_to_noise = q_is_clean & k_is_noise
-
-                # 6) noise -> noise: only same frame
-                same_frame_idx = frame_idx[q_idx] == frame_idx[kv_idx]
-
-                noise_to_noise = q_is_noise & k_is_noise
-                noise_to_clean = q_is_noise & k_is_clean
-
-                noise_to_noise_allow = noise_to_noise & same_frame_idx
-                noise_to_noise_mask = (~noise_to_noise) | noise_to_noise_allow
-
-                noise_to_clean_same = noise_to_clean & same_frame_idx
-                noise_to_clean_disallow = noise_to_clean_same
-
-                # attention mask is chunk casual
-                allowed = base & ~is_padding & ~is_clean_to_noise & noise_to_noise_mask & ~noise_to_clean_disallow
-                return allowed
-
-            return create_block_mask(
-                mask_mod,
-                B=None,
-                H=None,
-                Q_LEN=padded_seq_len,
-                KV_LEN=padded_seq_len,
-                device=device,
-                _compile=False,
-            )
-        else:
-            context_chunk_partition, noise_chunk_partition = chunk_partition[:far_cfg['num_compressed_chunk']], chunk_partition[far_cfg['num_compressed_chunk']:]  # noqa: E501
-
-            if len(context_chunk_partition) != 0:
-                context_frame_idx = torch.cat([torch.ones(chunk_len * far_cfg['compressed_token_per_frame'], device=device) * chunk_idx for chunk_idx, chunk_len in enumerate(context_chunk_partition)])  # noqa: E501
-            else:
-                context_frame_idx = None
-
-            noise_frame_idx = torch.cat([torch.ones(chunk_len * far_cfg['full_token_per_frame'], device=device) * (chunk_idx + len(context_chunk_partition)) for chunk_idx, chunk_len in enumerate(noise_chunk_partition)])  # noqa: E501
-            pad_frame_idx = torch.zeros(padded_seq_len - real_seq_len, device=device)
-
-            if len(context_chunk_partition) != 0:
-                frame_idx = torch.cat([context_frame_idx, noise_frame_idx, pad_frame_idx], dim=0)
-            else:
-                frame_idx = torch.cat([noise_frame_idx, pad_frame_idx], dim=0)
-
-            def mask_mod(b, h, q_idx, kv_idx):
-                is_padding = (q_idx >= real_seq_len) | (kv_idx >= real_seq_len)
-                base = base = frame_idx[q_idx] >= frame_idx[kv_idx]
-                return base & ~is_padding
-
-            return create_block_mask(
-                mask_mod,
-                B=None,
-                H=None,
-                Q_LEN=padded_seq_len,
-                KV_LEN=padded_seq_len,
-                device=device,
-                _compile=False,
-            )
+        layout = wan_layout_from_far_cfg(far_cfg, clean_hidden_states, device)
+        return to_flex_block_mask(layout, device=device)
 
     def forward(self, *args, **kwargs):
         if kwargs.get('is_causal', True):
