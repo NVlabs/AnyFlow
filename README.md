@@ -66,6 +66,10 @@ python demo.py \
     save_dir=results/demo/AnyFlow-Wan2.1-T2V-1.3B-Diffusers
 ```
 
+#### 💻 ComfyUI Node
+
+A third-party node is available for ComfyUI at [SimpleTuner-io/ComfyUI-AnyFlow](https://github.com/SimpleTuner-io/ComfyUI-AnyFlow), using its model patcher interface
+to support *n*-step inference for Wan 2.1 and other community-developed models such as Anima v1.0.
 
 ## 🏋️ Training
 
