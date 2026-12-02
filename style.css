@@ -152,9 +152,14 @@ h1 {
 
 
 .conference {
-    font-size: 1.1em;
-    color: #95a5a6;
+    font-size: 1.35em;
+    font-weight: 700;
+    color: #000;
     margin-bottom: 25px;
+}
+
+.conference .spotlight {
+    color: #a22034;
 }
 
 .links {
