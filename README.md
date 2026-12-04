@@ -21,7 +21,7 @@
 <table>
 <tr>
 <td width="40%" align="center">
-  <a href="https://nvlabs.github.io/AnyFlow/2.0/"><img src="assets/readme/anyflow2-performance.jpg" width="100%" alt="AnyFlow 2.0 performance across six applications"></a>
+  <a href="https://youtu.be/BZtCBaqqO4s"><img src="assets/readme/anyflow2-performance.jpg" width="100%" alt="AnyFlow 2.0 performance across six applications"></a>
 </td>
 <td width="60%">
   <a href="AnyFlow2.0/"><b>AnyFlow 2.0</b></a><br>
@@ -70,7 +70,7 @@ For another project, replace `AnyFlow2.0` in the last two commands with
 AnyFlow 2.0 is a unified diffusion distillation framework for text-to-image, text-to-video, text-to-audio-video, and reference-to-audio-video generation, video world modeling, and streaming generative rendering.
 
 <p align="center">
-  <a href="https://nvlabs.github.io/AnyFlow/2.0/"><img src="assets/readme/anyflow2-performance.jpg" width="100%" alt="AnyFlow 2.0 performance across text-to-image, text-to-video, text-to-audio-video, reference-to-audio-video, video world modeling, and streaming generative rendering"></a>
+  <a href="https://youtu.be/BZtCBaqqO4s"><img src="assets/readme/anyflow2-performance.jpg" width="100%" alt="AnyFlow 2.0 performance across text-to-image, text-to-video, text-to-audio-video, reference-to-audio-video, video world modeling, and streaming generative rendering"></a>
 </p>
 
 ### Models and applications
