@@ -1,156 +1,58 @@
-# 🚀 AnyFlow
+# AnyFlow Family
 
-[![arXiv](https://img.shields.io/badge/arXiv-2605.13724-b31b1b.svg)](https://arxiv.org/abs/2605.13724)
-[![Project Page](https://img.shields.io/badge/Project-Website-orange)](https://nvlabs.github.io/AnyFlow/)
-[![Gradio Demo](https://img.shields.io/badge/Gradio-Demo-blue?logo=gradio)](https://nvlabs.github.io/AnyFlow/demo/)
-[![HuggingFace](https://img.shields.io/badge/🤗%20HuggingFace-Models-yellow)](https://huggingface.co/collections/nvidia/anyflow)
+Any-step diffusion distillation for image, video, and audio-video generation.
 
-## 📖 Overview
+## Projects
 
-[![Watch the video](assets/demo_video_first_frame.png)](https://www.youtube.com/watch?v=BvMZ_oJm-5o)
+| Project | Overview | Links | Code |
+|---|---|---|---|
+| **[AnyFlow 2.0](AnyFlow2.0/)** | Large-scale diffusion distillation with Distributional Trajectory Regression (DTR). | [Paper](https://arxiv.org/abs/2612.05524) · [Project page](https://nvlabs.github.io/AnyFlow/2.0/) | Coming soon |
+| **[AnyFlow 1.0](AnyFlow1.0/)** | Any-step video diffusion with on-policy flow map distillation, supporting causal and bidirectional models. | [Paper](https://arxiv.org/abs/2605.13724) · [Project page](https://nvlabs.github.io/AnyFlow/) · [Demo](https://nvlabs.github.io/AnyFlow/demo/) · [Models](https://huggingface.co/collections/nvidia/anyflow) | Available |
 
-We introduce **AnyFlow**, the first any-step video diffusion framework built on flow maps. **AnyFlow** offers these key features:
+## Get started
 
-- ⚡ **Any-Step Generation**: Unlike traditional distilled models tied to fixed step budgets, **AnyFlow** enables a single model to adapt to arbitrary inference budgets. It achieves high-quality few-step generation while providing stable improvements as more sampling steps are added.
-- 🔀 **Multiple Architectures**: **AnyFlow** supports any-step distillation for both **causal** and **bidirectional** video diffusion models.
-- 🎬 **Multiple Tasks**: **AnyFlow** supports Text-to-Video, Image-to-Video, and Video-to-Video generation within one causal video diffusion model.
-- 📈 **Scalable Performance**: **AnyFlow** is validated from **1.3B** up to **14B** parameters.
-
-## 🛠️ Setup Environment
-
-#### 1️⃣ Create conda environment
+Clone the repository and enter the project you want to use:
 
 ```bash
-conda create -n far python=3.10
-conda activate far
+git clone https://github.com/NVlabs/AnyFlow.git
+cd AnyFlow/AnyFlow1.0
 ```
 
-#### 2️⃣ Install PyTorch & dependencies
+See the [AnyFlow 1.0 README](AnyFlow1.0/README.md) for environment setup, pretrained models, inference, training, and evaluation. Each project keeps its code, configs, and runtime files in its own directory. Run its commands from that directory.
+
+AnyFlow 2.0 code is being prepared for release. Its [paper](https://arxiv.org/abs/2612.05524) and [project page](https://nvlabs.github.io/AnyFlow/2.0/) are available.
+
+### Download one project
+
+Use partial clone and sparse checkout to download only one project and the shared root files:
 
 ```bash
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
-pip install -r requirements.txt --no-build-isolation
+git clone --filter=blob:none --sparse --single-branch --branch main --depth 1 https://github.com/NVlabs/AnyFlow.git
+cd AnyFlow
+git sparse-checkout set AnyFlow1.0
+cd AnyFlow1.0
 ```
 
-#### 3️⃣ Install pre-commit (optional)
+## Citation
 
-```bash
-pre-commit install
-```
-
-#### 🔧 On NVIDIA cluster
-
-If you are on an NVIDIA internal cluster, install the logger utils:
-
-```bash
-pip install --index-url=https://sc-hw-artf.nvidia.com/artifactory/api/pypi/hwinf-mlwfo-pypi/simple --upgrade one-logger-utils
-```
-
-## 🎮 Run Demo
-
-#### 📥 Download pretrained model
-
-```bash
-hf download nvidia/AnyFlow-FAR-Wan2.1-1.3B-Diffusers --repo-type model --local-dir experiments/pretrained_models/AnyFlow-FAR-Wan2.1-1.3B-Diffusers
-hf download nvidia/AnyFlow-FAR-Wan2.1-14B-Diffusers --repo-type model --local-dir experiments/pretrained_models/AnyFlow-FAR-Wan2.1-14B-Diffusers
-hf download nvidia/AnyFlow-Wan2.1-T2V-1.3B-Diffusers --repo-type model --local-dir experiments/pretrained_models/AnyFlow-Wan2.1-T2V-1.3B-Diffusers
-hf download nvidia/AnyFlow-Wan2.1-T2V-14B-Diffusers --repo-type model --local-dir experiments/pretrained_models/AnyFlow-Wan2.1-T2V-14B-Diffusers
-```
-
-#### ▶️ Start demo
-
-```bash
-python demo.py \
-    model_path=experiments/pretrained_models/AnyFlow-Wan2.1-T2V-1.3B-Diffusers \
-    task_type=t2v \
-    save_dir=results/demo/AnyFlow-Wan2.1-T2V-1.3B-Diffusers
-```
-
-#### 💻 ComfyUI Node
-
-A third-party node is available for ComfyUI at [SimpleTuner-io/ComfyUI-AnyFlow](https://github.com/SimpleTuner-io/ComfyUI-AnyFlow), using its model patcher interface
-to support *n*-step inference for Wan 2.1 and other community-developed models such as Anima v1.0.
-
-## 🏋️ Training
-
-Training uses **`mode: train`** configs under `options/train/anyflow/`.
-
-#### Data preparation
-
-See **[docs/DATA.md](docs/DATA.md)** for how to construction training dataset. We provide an exmaple dummy dataset for quick start:
-```bash
-hf download dc-ai/vidprom_dummy --repo-type dataset --local-dir datasets/vidprom_dummy
-```
-
-#### Launch
-
-```bash
-torchrun --nnodes 1 --nproc_per_node=8 --master_port 17154 \
-    -m far.main \
-    config_path=options/train/anyflow/farwan_causal/pretrain/train_farwan1b_student_shift5_81f_480p_lr5e-5_6k_b32.yml
-```
-
-Set `--nproc_per_node` to the number of GPUs you use. Logs and checkpoints go under `experiments/<run_name>/` (the `name` field in the YAML).
-
-
-## 📊 Evaluation
-
-Evaluation uses **`mode: eval`** configs under `options/test/anyflow/`.
-
-#### VBench preparation
-
-The evaluators set `VBENCH_CACHE_DIR` to **`experiments/pretrained_models/vbench`**. Download the VBench model bundle there:
-
-```bash
-hf download dc-ai/vbench_pretrained_models --repo-type model --local-dir experiments/pretrained_models/vbench
-```
-
-If you run configs that evaluate VBench I2V, download reference images for evaluation:
-
-```bash
-hf download dc-ai/vbench_i2v --repo-type dataset --local-dir datasets/vbench_i2v
-```
-
-#### Launch
-
-```bash
-torchrun --nnodes 1 --nproc_per_node=8 --master_port 17154 \
-    -m far.main \
-    config_path=options/test/anyflow/test_AnyFlow-FAR-Wan2.1-1.3B-Diffusers.yml
-```
-
-Outputs and logs are written under **`results/<run_name>/`**.
-
-
-## 📜 License
-
-This project is released under the **Apache License 2.0**. See [LICENSE](LICENSE) for full text.
-
-
-## 📬 Contact & Discussion
-
-Feel free to open an issue or email [Yuchao Gu](yuchaogu9710@gmail.com) for questions about the codebase.
-
-## ⭐ Acknowledgement
-
-This codebase is built on [Diffusers](https://github.com/huggingface/diffusers). We also refer to implementations from [FAR](https://github.com/showlab/FAR), [Self-Forcing](https://github.com/guandeh17/Self-Forcing), and [TiM](https://github.com/WZDTHU/TiM). We thank the authors for open-sourcing their work.
-
-## 📚 Citation
-
-If you find AnyFlow useful in your research, please cite our work:
+If you use a project, please cite its corresponding paper.
 
 ```bibtex
-@article{gu2026anyflow,
-    title={AnyFlow: Any-Step Video Diffusion Model with On-Policy Flow Map Distillation},
-    author={Gu, Yuchao and Fang, Guian and Jiang, Yuxin and Mao, Weijia and Han, Song and Cai, Han and Shou, Mike Zheng},
-    journal={arXiv preprint arXiv:2605.13724},
-    year={2026}
+@article{gu2026anyflow2,
+  title={AnyFlow 2.0: Large-Scale Video Diffusion Distillation with Distributional Trajectory Regression},
+  author={Gu, Yuchao and Fang, Guian and Song, Yiren and Wu, Junyi and Chen, Lan and Xin, Jingyu and Jiang, Yuxin and Zhan, Guanqi and Lu, Liming and Chen, Junyu and Ge, Wenhang and Mao, Qi and Ye, Yixuan and Lu, Dongyue and Huang, Junchao and Shou, Mike Zheng and Han, Song and Cai, Han},
+  journal={arXiv preprint arXiv:2612.05524},
+  year={2026}
 }
 
-@article{gu2025long,
-    title={Long-Context Autoregressive Video Modeling with Next-Frame Prediction},
-    author={Gu, Yuchao and Mao, weijia and Shou, Mike Zheng},
-    journal={arXiv preprint arXiv:2503.19325},
-    year={2025}
+@article{gu2026anyflow,
+  title={AnyFlow: Any-Step Video Diffusion Model with On-Policy Flow Map Distillation},
+  author={Gu, Yuchao and Fang, Guian and Jiang, Yuxin and Mao, Weijia and Han, Song and Cai, Han and Shou, Mike Zheng},
+  journal={arXiv preprint arXiv:2605.13724},
+  year={2026}
 }
 ```
+
+## License
+
+This repository is released under the [Apache License 2.0](LICENSE).

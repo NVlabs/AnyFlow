@@ -1,4 +1,4 @@
-exclude: '^far/data/web_dataset/|^scripts/|^assets'
+exclude: '^AnyFlow1\.0/(far/data/web_dataset/|scripts/|assets)'
 repos:
   # flake8
   - repo: https://github.com/PyCQA/flake8
