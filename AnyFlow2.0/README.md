@@ -131,17 +131,34 @@ The configs select the prompt field for each model. See the [dataset card](https
 
 ### Launch
 
-Set `CONFIG_PATH` in [main.sh](main.sh) or [slurm.sh](slurm.sh) to a training config from the table below, then run:
+Set `CONFIG_PATH` to a training config from the table below.
+
+**Single-machine training** ([main.sh](main.sh))
 
 ```bash
-# Single machine
-bash main.sh
+CONFIG_PATH="options/train/anyflow2_wan/wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16.yml"
 
-# Slurm
-bash slurm.sh
+torchrun --nnodes 1 --nproc_per_node=4 --master_port 12345 \
+    -m far.main \
+    config_path="$CONFIG_PATH"
 ```
 
-Adjust `--nproc_per_node` in `main.sh`, or `NUM_NODES` and `PARTITION` in `slurm.sh`, for your setup. Logs, samples, and checkpoints go under **`experiments/<run_name>/`**, where `run_name` is the config's `name` field.
+**Slurm training** ([slurm.sh](slurm.sh))
+
+```bash
+CONFIG_PATH="options/train/anyflow2_wan/wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16.yml"
+NUM_NODES=4
+PARTITION="batch,backfill"
+NUM_ARRAY_TASKS=10
+
+python -m slurm.base \
+    num_nodes="$NUM_NODES" \
+    config_path="$CONFIG_PATH" \
+    partition="$PARTITION" \
+    num_array_tasks="$NUM_ARRAY_TASKS"
+```
+
+Adjust `--nproc_per_node`, `NUM_NODES`, and `PARTITION` for your setup. Logs, samples, and checkpoints go under **`experiments/<run_name>/`**, where `run_name` is the config's `name` field.
 
 Use the corresponding config for each model:
 
