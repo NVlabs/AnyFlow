@@ -111,7 +111,7 @@ This repository is released under the [Apache License 2.0](LICENSE). See each ch
 
 ## Citation
 
-If you use a project, please cite its corresponding paper.
+Please consider citing our work if you find it useful. Click a paper to show its BibTeX entry.
 
 <details>
 <summary><b>AnyFlow 2.0</b>: Large-Scale Video Diffusion Distillation with Distributional Trajectory Regression</summary>
