@@ -1,0 +1,72 @@
+name: test_h3_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16
+mode: eval
+manual_seed: 0
+mixed_precision: true
+
+# dataset and data loader settings
+datasets:
+  sample:
+    type: PromptDataset
+    prompt_path: assets/validation/h3/minimax_h3_t2va_prompts.json
+    preprocess_cfg:
+      height: 768
+      width: 1344
+
+models:
+  transformer_cfg:
+    model_name: experiments/pretrained_models/MiniMax-H3
+    model_type: MiniMaxH3AnyFlow2Transformer3DModel
+    enable_gradient_checkpoint: true
+    lora_config:
+      lora_rank: 256
+      lora_alpha: 256
+      target_module_name: ["attn", "ff", "proj_out"]
+    param_names_to_optimize: ["lora_A", "lora_B"]
+    continuous_basis_cfg:
+      num_horizon_basis: 128
+      video_shift: 12.0
+      audio_shift: 3.0
+    pretrained_path: experiments/pretrained_models/AnyFlow2-LoRA-Collections/H3-T2VA-33B/AnyFlow2-H3-T2VA-33B-4step.pt
+    pretrained_weight: ema
+    pretrained_type: lora
+  text_encoder_cfg:
+    text_encoder_layer: 50
+    drop_text_ratio: 0.0
+    negative_prompt: assets/negative_prompts/h3.json
+  vae_cfg:
+    load: true
+  scheduler_cfg:
+    shift: 12.0
+    final_step_size_scale: 0.6
+  audio_scheduler_cfg:
+    shift: 3.0
+    final_step_size_scale: 0.6
+  audio_cfg:
+    fps: 24
+    channels: 2
+    latents_per_second: 40
+    loss_weight: 1.0
+  distill_cfg: {}
+
+# path
+path:
+  pretrain_network: ~
+
+# inference entry point
+train:
+  train_pipeline: MinMaxH3AnyFlow2Trainer
+
+# validation settings
+val:
+  val_pipeline: MiniMaxH3AnyFlow2T2VAPipeline
+  skip_first_eval: true
+  sample_freq: 100
+  eval_freq: 999999
+  sample_cfg:
+    height: 768
+    width: 1344
+    seed: [0, 1]
+    num_inference_steps: [4]
+    num_frames: 124
+    fps: 24
+    output_type: pil

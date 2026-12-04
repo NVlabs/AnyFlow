@@ -1,0 +1,66 @@
+{
+  "references": [
+    {
+      "asset_id": "image_1",
+      "type": "image",
+      "path": "references/image_01.png",
+      "role": "subject",
+      "media_id": "ovb_task_assets__multi_content__multi_reference_composition__references__025__ref_1.png",
+      "label": "<Picture 1>"
+    },
+    {
+      "asset_id": "image_2",
+      "type": "image",
+      "path": "references/image_02.png",
+      "role": "subject",
+      "media_id": "ovb_task_assets__multi_content__multi_reference_composition__references__025__ref_2.png",
+      "label": "<Picture 2>"
+    },
+    {
+      "asset_id": "image_3",
+      "type": "image",
+      "path": "references/image_03.png",
+      "role": "subject",
+      "media_id": "ovb_task_assets__multi_content__multi_reference_composition__references__025__ref_3.png",
+      "label": "<Picture 3>"
+    },
+    {
+      "asset_id": "image_4",
+      "type": "image",
+      "path": "references/image_04.png",
+      "role": "subject",
+      "media_id": "ovb_task_assets__multi_content__multi_reference_composition__references__025__ref_4.png",
+      "label": "<Picture 4>"
+    }
+  ],
+  "ground_truth": null,
+  "benchmark": {
+    "id": "ovb_multi_reference_composition__025",
+    "case_id": "multi_reference_composition/025",
+    "family": "Multi-content",
+    "subtask": "Grounded factor composition",
+    "instruction": "In the scene from Reference Image 4, locate the books and the bouquet in Reference Image 1; Reference Image 2 corresponds to the subject. The subject corresponding to Reference Image 2 walks to the center of the frame carrying Reference Image 3 on their back and holding the books and bouquet located in Reference Image 1.",
+    "reference_mapping": [
+      {
+        "ref_index": 1,
+        "subject_en": "various objects in the reading lounge",
+        "role_en": "locate the stack of books and white flower bouquet in it"
+      },
+      {
+        "ref_index": 2,
+        "subject_en": "used directly as a reference",
+        "role_en": "directly serve as a character appearing in the scene"
+      },
+      {
+        "ref_index": 3,
+        "subject_en": "used directly as a reference",
+        "role_en": "object directly used"
+      },
+      {
+        "ref_index": 4,
+        "subject_en": "used directly as a reference",
+        "role_en": "serve directly as the video background"
+      }
+    ]
+  }
+}

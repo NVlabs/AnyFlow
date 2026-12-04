@@ -1,0 +1,119 @@
+name: train_flux3_anyflow2_datafree_lr5e-5_5k_b32
+mode: train
+manual_seed: 0
+mixed_precision: true
+
+# dataset and data loader settings
+datasets:
+  train:
+    type: TextPromptDataset
+    prompt_path: datasets/AnyFlow2-Dataset/training/t2i/t2i_prompts_250k.json
+    caption_key: flux3_upsampler
+    dataloader_cfg:
+      global_batch_size: 32
+      resolution_buckets: true
+      drop_last: true
+      num_workers: 0
+      shuffle: true
+
+  sample:
+    type: PromptDataset
+    prompt_path: assets/validation/flux/eval_caption_t2i.json
+
+models:
+  transformer_cfg:
+    model_name: experiments/pretrained_models/flux-3-image-klein-base
+    model_type: Flux3AnyFlow2Transformer2DModel
+    attn_backend: flash
+    enable_gradient_checkpoint: true
+    lora_config:
+      lora_rank: 256
+      lora_alpha: 256
+      target_module_name: all-linear
+      exclude_modules: '.*(image_cond|txt|timestep_embedder|context_embedder).*'
+    param_names_to_optimize: ["lora_A", "lora_B"]
+    continuous_basis_cfg:
+      num_horizon_basis: 128
+      shift: 6.93
+  teacher_cfg:
+    model_name: experiments/pretrained_models/flux-3-image-klein-base
+    model_type: Flux3AnyFlow2Transformer2DModel
+    attn_backend: flash
+    enable_gradient_checkpoint: false
+  discriminator_cfg:
+    model_name: experiments/pretrained_models/flux-3-image-klein-base
+    model_type: Flux3AnyFlow2Transformer2DModel
+    attn_backend: flash
+    enable_gradient_checkpoint: true
+    lora_config:
+      lora_rank: 256
+      lora_alpha: 256
+      target_module_name: all-linear
+      exclude_modules: '.*(image_cond|txt|timestep_embedder|context_embedder).*'
+    param_names_to_optimize: ["lora_A", "lora_B"]
+    continuous_basis_cfg:
+      num_horizon_basis: 128
+      shift: 6.93
+  text_encoder_cfg:
+    prompt_upsampler:
+      model_name: experiments/pretrained_models/flux-3-image-klein-pup
+  vae_cfg:
+    load: true
+  scheduler_cfg:
+    shift: 6.93
+  distill_cfg:
+    rollout_step_choices: [4]
+    trajectory_loss_weight: 1.0
+    distribution_loss_weight: 1.0
+    dm_warmup_iters: 200
+    guidance_scale: 4.0
+
+# path
+path:
+  pretrain_network: ~
+
+# training settings
+train:
+  checkpoint_backend: gloo
+  train_pipeline: Flux3AnyFlow2Trainer
+
+  optim_g:
+    type: AdamW
+    lr: !!float 5e-5
+    weight_decay: !!float 0
+    betas: [0.9, 0.95]
+
+  optim_d:
+    type: AdamW
+    lr: !!float 5e-5
+    weight_decay: !!float 0
+    betas: [0.9, 0.95]
+
+  discriminator_update_ratio: 1
+
+  ema_decay: 0.1
+  ema_type: power
+
+  lr_scheduler: constant_with_warmup
+  max_grad_norm: 10
+
+  warmup_iter: 0
+  total_iter: 5000
+
+# validation settings
+val:
+  val_pipeline: Flux3AnyFlow2Pipeline
+  skip_first_eval: true
+  sample_freq: 500
+  eval_freq: 500
+  sample_cfg:
+    height: 1024
+    width: 1024
+    seed: [0, 1]
+    num_inference_steps: [4]
+# logging settings
+logger:
+  print_freq: 1
+  save_checkpoint_freq: 20
+  save_eval_checkpoint_freq: 500
+  use_wandb: false

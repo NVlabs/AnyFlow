@@ -1,0 +1,125 @@
+name: wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16
+mode: train
+manual_seed: 0
+mixed_precision: true
+
+# dataset and data loader settings
+datasets:
+  train:
+    type: TextPromptDataset
+    prompt_path: datasets/AnyFlow2-Dataset/training/t2v/vidprom_prompts_248k.json
+    caption_key: origin
+    dataloader_cfg:
+      global_batch_size: 16
+      drop_last: true
+      num_workers: 0
+      shuffle: true
+
+  sample:
+    type: PromptDataset
+    prompt_path: assets/validation/wan/eval_caption_t2v.json
+    preprocess_cfg:
+      height: 480
+      width: 832
+
+models:
+  transformer_cfg:
+    model_name: experiments/pretrained_models/Wan2.1-T2V-14B-Diffusers
+    model_type: WanAnyFlow2Transformer3DModel
+    enable_gradient_checkpoint: true
+    lora_config:
+      lora_rank: 256
+      lora_alpha: 256
+      target_module_name: ["attn1", "attn2", "ffn", "proj_out"]
+    param_names_to_optimize: ["lora_A", "lora_B"]
+    continuous_basis_cfg:
+      num_horizon_basis: 128
+      shift: 10.0
+  teacher_cfg:
+    model_name: experiments/pretrained_models/Wan2.1-T2V-14B-Diffusers
+    model_type: WanAnyFlow2Transformer3DModel
+    enable_gradient_checkpoint: false
+  discriminator_cfg:
+    model_name: experiments/pretrained_models/Wan2.1-T2V-14B-Diffusers
+    model_type: WanAnyFlow2Transformer3DModel
+    enable_gradient_checkpoint: true
+    lora_config:
+      lora_rank: 256
+      lora_alpha: 256
+      target_module_name: ["attn1", "attn2", "ffn", "proj_out"]
+    param_names_to_optimize: ["lora_A", "lora_B"]
+    continuous_basis_cfg:
+      num_horizon_basis: 128
+      shift: 10.0
+  text_encoder_cfg:
+    drop_text_ratio: 0.0
+    negative_prompt: assets/negative_prompts/wan.json
+  vae_cfg:
+    load: true
+  scheduler_cfg:
+    shift: 10.0
+    final_step_size_scale: 0.3
+  distill_cfg:
+    data_free: true
+    regression_mirror_raw: true
+    rollout_step_choices: [4]
+    guidance_scale: 5.0
+    teacher_guidance_skip_layers: [12]
+    data_free_latent_shape: [16, 21, 60, 104]
+    trajectory_loss_weight: 1.0
+    distribution_loss_weight: 1.0
+    dm_warmup_iters: 200
+
+# path
+path:
+  pretrain_network: ~
+
+# training settings
+train:
+  checkpoint_backend: gloo
+  train_pipeline: WanAnyFlow2Trainer
+
+  optim_g:
+    type: AdamW
+    lr: !!float 5e-5
+    weight_decay: 0
+    betas: [0.9, 0.95]
+
+  optim_d:
+    type: AdamW
+    lr: !!float 5e-5
+    weight_decay: 0
+    betas: [0.9, 0.95]
+
+  discriminator_update_ratio: 1
+
+  ema_decay: 0.1
+  ema_type: power
+
+  lr_scheduler: constant_with_warmup
+  max_grad_norm: 10
+
+  warmup_iter: 0
+  total_iter: 1000
+
+# validation settings
+val:
+  val_pipeline: WanAnyFlow2Pipeline
+  skip_first_eval: true
+  sample_freq: 100
+  eval_freq: 999999
+  sample_cfg:
+    height: 480
+    width: 832
+    seed: [0, 1]
+    guidance_scale: 1.0
+    num_inference_steps: [4]
+    num_frames: 81
+    fps: 16
+
+# logging settings
+logger:
+  print_freq: 1
+  save_checkpoint_freq: 20
+  save_eval_checkpoint_freq: 100
+  use_wandb: false

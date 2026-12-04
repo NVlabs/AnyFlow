@@ -1,0 +1,31 @@
+{
+  "references": [
+    {
+      "asset_id": "video_1",
+      "type": "video",
+      "path": "references/video_01.mp4",
+      "role": "structure",
+      "media_id": "ovb_task_assets__motion__action_reference__references__009__ref_1.mp4",
+      "start_sec": 0.0,
+      "end_sec": 4.458,
+      "use_audio": false,
+      "label": "<Video 1>"
+    }
+  ],
+  "ground_truth": null,
+  "benchmark": {
+    "id": "ovb_action_reference__009",
+    "case_id": "action_reference/009",
+    "family": "Motion",
+    "subtask": "Action reference",
+    "instruction": "Strictly reproduce the subject's exact motion from the reference video, including action order, body poses, limb trajectories, range, speed, and rhythm. Do not merely generate an action with the same meaning or category, and do not improvise. Do not reproduce any subtitles, channel logos, or watermarks from the reference video in the output. Generate a video depicting the following: Inside a Dunhuang cave, an ancient mural painter performs the above-described motion in dim lantern light, in a serene focused atmosphere.",
+    "reference_mapping": [
+      {
+        "ref_index": 1,
+        "type": "motion_video",
+        "subject_en": "action reference video",
+        "role_en": "serve as the action reference for the video—the subject's actions must be reproduced exactly from Reference Video 1"
+      }
+    ]
+  }
+}

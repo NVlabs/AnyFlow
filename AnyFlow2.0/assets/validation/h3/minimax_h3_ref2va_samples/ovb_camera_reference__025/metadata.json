@@ -1,0 +1,31 @@
+{
+  "references": [
+    {
+      "asset_id": "video_1",
+      "type": "video",
+      "path": "references/video_01.mp4",
+      "role": "structure",
+      "media_id": "ovb_task_assets__motion__camera_reference__references__025__ref_1.mp4",
+      "start_sec": 0.0,
+      "end_sec": 4.062,
+      "use_audio": false,
+      "label": "<Video 1>"
+    }
+  ],
+  "ground_truth": null,
+  "benchmark": {
+    "id": "ovb_camera_reference__025",
+    "case_id": "camera_reference/025",
+    "family": "Motion",
+    "subtask": "Camera-motion reference",
+    "instruction": "Use the reference video only as a camera-motion reference. Strictly reproduce the camera movement type, direction, range, speed, rhythm, and zoom changes; do not copy subtitles, channel logos, or watermarks from the reference video. Generate a video depicting the following: At the break of dawn a single crystalline dewdrop clings to the tip of a scarlet maple leaf, the first rays of sunlight refracting inside it into tiny rainbow highlights; the leaf's crimson veins stand in razor-sharp detail as a minuscule beetle slowly traverses its surface, soft dark-green forest bokeh spreading behind through drifting threads of morning mist.",
+    "reference_mapping": [
+      {
+        "ref_index": 1,
+        "type": "camera_motion_video",
+        "subject_en": "camera movement reference video",
+        "role_en": "as the camera-motion reference for the video—the camera movement must strictly follow the reference video (item 1)"
+      }
+    ]
+  }
+}

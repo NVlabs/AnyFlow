@@ -1,0 +1,57 @@
+name: test_flux3_anyflow2_datafree_lr5e-5_5k_b32
+mode: eval
+manual_seed: 0
+mixed_precision: true
+
+# dataset and data loader settings
+datasets:
+  sample:
+    type: PromptDataset
+    prompt_path: assets/validation/flux/eval_caption_t2i.json
+
+models:
+  transformer_cfg:
+    model_name: experiments/pretrained_models/flux-3-image-klein-base
+    model_type: Flux3AnyFlow2Transformer2DModel
+    attn_backend: flash
+    enable_gradient_checkpoint: true
+    lora_config:
+      lora_rank: 256
+      lora_alpha: 256
+      target_module_name: all-linear
+      exclude_modules: '.*(image_cond|txt|timestep_embedder|context_embedder).*'
+    param_names_to_optimize: ["lora_A", "lora_B"]
+    continuous_basis_cfg:
+      num_horizon_basis: 128
+      shift: 6.93
+    pretrained_path: experiments/pretrained_models/AnyFlow2-LoRA-Collections/FLUX.3-Klevin-Base/AnyFlow2-FLUX.3-Klevin-Base-4step.pt
+    pretrained_weight: ema
+    pretrained_type: lora
+  text_encoder_cfg:
+    prompt_upsampler:
+      model_name: experiments/pretrained_models/flux-3-image-klein-pup
+  vae_cfg:
+    load: true
+  scheduler_cfg:
+    shift: 6.93
+  distill_cfg: {}
+
+# path
+path:
+  pretrain_network: ~
+
+# inference entry point
+train:
+  train_pipeline: Flux3AnyFlow2Trainer
+
+# validation settings
+val:
+  val_pipeline: Flux3AnyFlow2Pipeline
+  skip_first_eval: true
+  sample_freq: 500
+  eval_freq: 500
+  sample_cfg:
+    height: 1024
+    width: 1024
+    seed: [0, 1]
+    num_inference_steps: [4]

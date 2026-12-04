@@ -1,0 +1,132 @@
+name: train_h3_ref2va_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16
+mode: train
+manual_seed: 0
+mixed_precision: true
+
+# dataset and data loader settings
+datasets:
+  train:
+    type: Ref2VADataset
+    prompt_path: datasets/AnyFlow2-Dataset/training/ref2va/Ref2VA-20K/train.json
+    dataloader_cfg:
+      global_batch_size: 16
+      drop_last: true
+      num_workers: 0
+      shuffle: true
+
+  sample:
+    type: Ref2VADataset
+    prompt_path: assets/validation/h3/minimax_h3_ref2va_prompts.json
+
+models:
+  transformer_cfg:
+    model_name: experiments/pretrained_models/MiniMax-H3
+    subfolder: transformer_ref
+    model_type: MiniMaxH3AnyFlow2Transformer3DModel
+    enable_gradient_checkpoint: true
+    lora_config:
+      lora_rank: 256
+      lora_alpha: 256
+      target_module_name: ["attn", "ff", "proj_out"]
+    param_names_to_optimize: ["lora_A", "lora_B"]
+    continuous_basis_cfg:
+      num_horizon_basis: 128
+      video_shift: 12.0
+      audio_shift: 3.0
+  teacher_cfg:
+    model_name: experiments/pretrained_models/MiniMax-H3
+    subfolder: transformer_ref
+    model_type: MiniMaxH3Transformer3DModel
+  discriminator_cfg:
+    model_name: experiments/pretrained_models/MiniMax-H3
+    subfolder: transformer_ref
+    model_type: MiniMaxH3AnyFlow2Transformer3DModel
+    enable_gradient_checkpoint: true
+    lora_config:
+      lora_rank: 256
+      lora_alpha: 256
+      target_module_name: ["attn", "ff", "proj_out"]
+    param_names_to_optimize: ["lora_A", "lora_B"]
+    continuous_basis_cfg:
+      num_horizon_basis: 128
+      video_shift: 12.0
+      audio_shift: 3.0
+  text_encoder_cfg:
+    text_encoder_layer: 50
+    drop_text_ratio: 0.0
+    negative_prompt: assets/negative_prompts/h3.json
+  vae_cfg:
+    load: true
+  scheduler_cfg:
+    shift: 12.0
+    final_step_size_scale: 0.6
+  audio_scheduler_cfg:
+    shift: 3.0
+    final_step_size_scale: 0.6
+  audio_cfg:
+    fps: 24
+    channels: 2
+    latents_per_second: 40
+    loss_weight: 1.0
+  distill_cfg:
+    data_free: true
+    data_free_latent_shape: [24, 37, 48, 84]
+    regression_mirror_raw: true
+    rollout_step_choices: [4]
+    trajectory_loss_weight: 1.0
+    distribution_loss_weight: 2.0
+    dm_warmup_iters: 200
+
+# path
+path:
+  pretrain_network: ~
+
+# training settings
+train:
+  checkpoint_backend: gloo
+  train_pipeline: MinMaxH3Ref2VAAnyFlow2Trainer
+
+  optim_g:
+    type: AdamW
+    lr: !!float 5e-5
+    weight_decay: !!float 0
+    betas: [0.9, 0.95]
+
+  optim_d:
+    type: AdamW
+    lr: !!float 5e-5
+    weight_decay: !!float 0
+    betas: [0.9, 0.95]
+
+  discriminator_update_ratio: 1
+
+  ema_decay: 0.1
+  ema_type: power
+
+  lr_scheduler: constant_with_warmup
+  max_grad_norm: 10
+
+  warmup_iter: 0
+  total_iter: 1000
+
+# validation settings
+val:
+  val_pipeline: MiniMaxH3AnyFlow2Ref2VAPipeline
+  skip_first_eval: true
+  sample_freq: 100
+  eval_freq: 999999
+  sample_cfg:
+    height: 768
+    width: 1344
+    num_frames: 124
+    fps: 24
+    seed: [0, 1]
+    num_inference_steps: [4]
+    output_type: pil
+
+# logging settings
+logger:
+  print_freq: 1
+  save_checkpoint_freq: 5
+  save_eval_checkpoint_freq: 100
+  use_wandb: false

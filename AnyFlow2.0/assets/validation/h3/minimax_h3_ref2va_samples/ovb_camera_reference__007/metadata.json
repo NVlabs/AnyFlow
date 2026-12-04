@@ -1,0 +1,9 @@
+{
+  "references": [
+    {
+      "label": "<Video 1>",
+      "path": "references/video_01.mp4"
+    }
+  ],
+  "ground_truth": null
+}

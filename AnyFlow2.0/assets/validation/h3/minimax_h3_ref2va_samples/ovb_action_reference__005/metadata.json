@@ -1,0 +1,11 @@
+{
+  "references": [
+    {
+      "label": "<Video 1>",
+      "path": "references/video_01.mp4",
+      "start_sec": 0.0,
+      "end_sec": 4.36
+    }
+  ],
+  "ground_truth": null
+}

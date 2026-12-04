@@ -1,0 +1,56 @@
+name: test_flux1_anyflow2_datafree_lr5e-5_1k_b32
+mode: eval
+manual_seed: 0
+mixed_precision: true
+
+# dataset and data loader settings
+datasets:
+  sample:
+    type: PromptDataset
+    prompt_path: assets/validation/flux/eval_caption_t2i.json
+
+models:
+  transformer_cfg:
+    model_name: experiments/pretrained_models/FLUX.1-dev
+    model_type: Flux1AnyFlow2Transformer2DModel
+    attn_backend: flash
+    enable_gradient_checkpoint: true
+    guidance_embedding: 3.5
+    lora_config:
+      lora_rank: 256
+      lora_alpha: 256
+      target_module_name: ["ff", "proj_mlp", "proj_out", "time_text_embed.timestep_embedder", "norm_out.linear"]
+    param_names_to_optimize: ["lora_A", "lora_B"]
+    continuous_basis_cfg:
+      num_horizon_basis: 128
+      shift: 3.2
+    pretrained_path: experiments/pretrained_models/AnyFlow2-LoRA-Collections/FLUX.1-Dev/AnyFlow2-FLUX.1-Dev-4step.pt
+    pretrained_weight: ema
+    pretrained_type: lora
+  text_encoder_cfg:
+    max_sequence_length: 512
+  vae_cfg:
+    load: true
+  scheduler_cfg:
+    shift: 3.2
+  distill_cfg: {}
+
+# path
+path:
+  pretrain_network: ~
+
+# inference entry point
+train:
+  train_pipeline: Flux1AnyFlow2Trainer
+
+# validation settings
+val:
+  val_pipeline: Flux1AnyFlow2Pipeline
+  skip_first_eval: true
+  sample_freq: 500
+  eval_freq: 500
+  sample_cfg:
+    height: 1024
+    width: 1024
+    seed: [0, 1]
+    num_inference_steps: [4]

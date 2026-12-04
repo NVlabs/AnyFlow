@@ -1,0 +1,24 @@
+{
+  "references": [
+    {
+      "asset_id": "video_1",
+      "type": "video",
+      "path": "references/video_01.mp4",
+      "role": "structure",
+      "media_id": "ovb_task_assets__narrative__story_ref__references__035__reference_video_01.mp4",
+      "start_sec": 0.0,
+      "end_sec": 3.262,
+      "use_audio": false,
+      "label": "<Video 1>"
+    }
+  ],
+  "ground_truth": null,
+  "benchmark": {
+    "id": "ovb_story_ref__035",
+    "case_id": "story_ref/035",
+    "family": "Narrative",
+    "subtask": "Story reference",
+    "instruction": "Reference the given video ONLY for its plot and narrative structure: character relationships, action order, and key story beats. Generate a new video with the same story logic, but do not copy or closely imitate the source video's setting, character appearance, costumes, props, color palette, camera composition, subtitles, logos, or timestamps. Freely re-design the characters, environment, and visual style so the result feels like a new scene, not a visual remake of the source video.",
+    "reference_mapping": null
+  }
+}

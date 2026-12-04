@@ -1,0 +1,24 @@
+accelerate==1.10.0
+av
+datasets
+decord2
+detectron2@git+https://github.com/facebookresearch/detectron2.git
+# Diffusers FLUX.3 requires Python >=3.11.
+diffusers==0.42.1
+dreamsim
+einops==0.8.1
+filelock
+ftfy
+git+https://github.com/guyuchao/VBench.git
+git+https://github.com/guyuchao/VBench.git#egg=vbench2&subdirectory=VBench-2.0
+huggingface_hub[cli]>=1.32,<2
+numpy<2.0.0
+omegaconf==2.3.0
+opencv-python-headless
+peft==0.20.0
+pre-commit
+sentencepiece
+timm
+transformers==5.14.1
+wandb==0.25.1
+wandb[media]

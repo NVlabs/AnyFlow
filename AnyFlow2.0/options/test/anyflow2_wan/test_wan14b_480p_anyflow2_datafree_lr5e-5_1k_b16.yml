@@ -1,0 +1,63 @@
+name: test_wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16
+mode: eval
+manual_seed: 0
+mixed_precision: true
+
+# dataset and data loader settings
+datasets:
+  sample:
+    type: PromptDataset
+    prompt_path: assets/validation/wan/eval_caption_t2v.json
+    preprocess_cfg:
+      height: 480
+      width: 832
+
+models:
+  transformer_cfg:
+    model_name: experiments/pretrained_models/Wan2.1-T2V-14B-Diffusers
+    model_type: WanAnyFlow2Transformer3DModel
+    enable_gradient_checkpoint: true
+    lora_config:
+      lora_rank: 256
+      lora_alpha: 256
+      target_module_name: ["attn1", "attn2", "ffn", "proj_out"]
+    param_names_to_optimize: ["lora_A", "lora_B"]
+    continuous_basis_cfg:
+      num_horizon_basis: 128
+      shift: 10.0
+    pretrained_path: experiments/pretrained_models/AnyFlow2-LoRA-Collections/Wan2.1-T2V-14B/AnyFlow2-Wan2.1-T2V-14B-4step.pt
+    pretrained_weight: ema
+    pretrained_type: lora
+  text_encoder_cfg:
+    drop_text_ratio: 0.0
+    negative_prompt: assets/negative_prompts/wan.json
+  vae_cfg:
+    load: true
+  scheduler_cfg:
+    shift: 10.0
+    final_step_size_scale: 0.3
+  distill_cfg: {}
+
+# path
+path:
+  pretrain_network: ~
+
+# inference entry point
+train:
+  train_pipeline: WanAnyFlow2Trainer
+
+# validation settings
+val:
+  val_pipeline: WanAnyFlow2Pipeline
+  skip_first_eval: true
+  sample_freq: 100
+  eval_freq: 999999
+  sample_cfg:
+    height: 480
+    width: 832
+    seed: [0, 1]
+    guidance_scale: 1.0
+    num_inference_steps: [4]
+    num_frames: 81
+    fps: 16
+

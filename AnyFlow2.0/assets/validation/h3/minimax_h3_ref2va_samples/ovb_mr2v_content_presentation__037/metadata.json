@@ -1,0 +1,58 @@
+{
+  "references": [
+    {
+      "asset_id": "image_1",
+      "type": "image",
+      "path": "references/image_01.png",
+      "role": "subject",
+      "media_id": "ovb_task_assets__cross_aspect__content_style__references__037__ref_1.png",
+      "label": "<Picture 1>"
+    },
+    {
+      "asset_id": "image_2",
+      "type": "image",
+      "path": "references/image_02.png",
+      "role": "subject",
+      "media_id": "ovb_task_assets__cross_aspect__content_style__references__037__ref_2.png",
+      "label": "<Picture 2>"
+    },
+    {
+      "asset_id": "image_3",
+      "type": "image",
+      "path": "references/image_03.png",
+      "role": "subject",
+      "media_id": "ovb_task_assets__cross_aspect__content_style__references__037__style_ref.png",
+      "label": "<Picture 3>"
+    }
+  ],
+  "ground_truth": null,
+  "benchmark": {
+    "id": "ovb_mr2v_content_presentation__037",
+    "case_id": "mr2v_content_presentation/037",
+    "family": "Cross-aspect",
+    "subtask": "Content + Style",
+    "instruction": "Use Reference Image 1 and Reference Image 2 only as appearance references for their corresponding subjects. Use Reference Image 3 only as a visual-style reference, and ensure that the overall visual style matches it. Do not reproduce subtitles, channel logos, or watermarks from Reference Image 1, Reference Image 2, Reference Image 3. Following the reference requirements above, generate a video depicting the following: Along a night-market street, the subject from Reference Image 1 leads with an umbrella while the subject from Reference Image 2 follows carrying a paper lantern, and both stop at the center of a stone bridge to look back.",
+    "reference_mapping": [
+      {
+        "ref_index": 1,
+        "type": "id_image",
+        "entity_id": "entity_1",
+        "subject_en": "anime girl with mint-green twin tails in a sailor uniform",
+        "role_en": "Subject in image 1: as the appearance reference for this character in the video"
+      },
+      {
+        "ref_index": 2,
+        "type": "id_image",
+        "entity_id": "entity_2",
+        "subject_en": "princess with long wavy golden hair and a sapphire crown",
+        "role_en": "subject in image 2: appearance reference for this character in the video"
+      },
+      {
+        "ref_index": 3,
+        "type": "style_image",
+        "subject_en": "black-and-gold scratchboard style (rarity T2_medium)",
+        "role_en": "Image 3: as the overall visual style reference for the video (stylization should apply to the entire frame)"
+      }
+    ]
+  }
+}

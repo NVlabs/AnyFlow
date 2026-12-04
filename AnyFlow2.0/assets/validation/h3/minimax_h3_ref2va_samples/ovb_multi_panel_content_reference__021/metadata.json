@@ -1,0 +1,21 @@
+{
+  "references": [
+    {
+      "label": "<Picture 1>",
+      "path": "references/image_01.jpg"
+    },
+    {
+      "label": "<Picture 2>",
+      "path": "references/image_02.jpg"
+    },
+    {
+      "label": "<Picture 3>",
+      "path": "references/image_03.png"
+    },
+    {
+      "label": "<Picture 4>",
+      "path": "references/image_04.png"
+    }
+  ],
+  "ground_truth": null
+}

@@ -1,0 +1,118 @@
+name: train_flux1_anyflow2_datafree_lr5e-5_1k_b32
+mode: train
+manual_seed: 0
+mixed_precision: true
+
+# dataset and data loader settings
+datasets:
+  train:
+    type: TextPromptDataset
+    prompt_path: datasets/AnyFlow2-Dataset/training/t2i/t2i_prompts_250k.json
+    caption_key: origin
+    dataloader_cfg:
+      global_batch_size: 32
+      resolution_buckets: true
+      drop_last: true
+      num_workers: 0
+      shuffle: true
+
+  sample:
+    type: PromptDataset
+    prompt_path: assets/validation/flux/eval_caption_t2i.json
+
+models:
+  transformer_cfg:
+    model_name: experiments/pretrained_models/FLUX.1-dev
+    model_type: Flux1AnyFlow2Transformer2DModel
+    attn_backend: flash
+    enable_gradient_checkpoint: true
+    guidance_embedding: 3.5
+    lora_config:
+      lora_rank: 256
+      lora_alpha: 256
+      target_module_name: ["ff", "proj_mlp", "proj_out", "time_text_embed.timestep_embedder", "norm_out.linear"]
+    param_names_to_optimize: ["lora_A", "lora_B"]
+    continuous_basis_cfg:
+      num_horizon_basis: 128
+      shift: 3.2
+  teacher_cfg:
+    model_name: experiments/pretrained_models/FLUX.1-dev
+    model_type: Flux1AnyFlow2Transformer2DModel
+    attn_backend: flash
+    enable_gradient_checkpoint: false
+    guidance_embedding: 3.5
+  discriminator_cfg:
+    model_name: experiments/pretrained_models/FLUX.1-dev
+    model_type: Flux1AnyFlow2Transformer2DModel
+    attn_backend: flash
+    enable_gradient_checkpoint: true
+    guidance_embedding: 3.5
+    lora_config:
+      lora_rank: 256
+      lora_alpha: 256
+      target_module_name: ["ff", "proj_mlp", "proj_out", "time_text_embed.timestep_embedder", "norm_out.linear"]
+    param_names_to_optimize: ["lora_A", "lora_B"]
+    continuous_basis_cfg:
+      num_horizon_basis: 128
+      shift: 3.2
+  text_encoder_cfg:
+    max_sequence_length: 512
+  vae_cfg:
+    load: true
+  scheduler_cfg:
+    shift: 3.2
+  distill_cfg:
+    rollout_step_choices: [4]
+    trajectory_loss_weight: 1.0
+    distribution_loss_weight: 0.2
+    dm_warmup_iters: 200
+
+# path
+path:
+  pretrain_network: ~
+
+# training settings
+train:
+  checkpoint_backend: gloo
+  train_pipeline: Flux1AnyFlow2Trainer
+
+  optim_g:
+    type: AdamW
+    lr: !!float 5e-5
+    weight_decay: !!float 0
+    betas: [0.9, 0.95]
+
+  optim_d:
+    type: AdamW
+    lr: !!float 5e-5
+    weight_decay: !!float 0
+    betas: [0.9, 0.95]
+
+  discriminator_update_ratio: 1
+
+  ema_decay: 0.1
+  ema_type: power
+
+  lr_scheduler: constant_with_warmup
+  max_grad_norm: 10
+
+  warmup_iter: 0
+  total_iter: 5000
+
+# validation settings
+val:
+  val_pipeline: Flux1AnyFlow2Pipeline
+  skip_first_eval: true
+  sample_freq: 500
+  eval_freq: 500
+  sample_cfg:
+    height: 1024
+    width: 1024
+    seed: [0, 1]
+    num_inference_steps: [4]
+# logging settings
+logger:
+  print_freq: 1
+  save_checkpoint_freq: 20
+  save_eval_checkpoint_freq: 500
+  use_wandb: false

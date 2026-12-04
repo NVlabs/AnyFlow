@@ -1,0 +1,21 @@
+{
+  "references": [
+    {
+      "asset_id": "image_1",
+      "type": "image",
+      "path": "references/image_01.png",
+      "role": "subject",
+      "media_id": "ovb_task_assets__narrative__multi_panel_storyboard__references__041__reference_image_01.png",
+      "label": "<Picture 1>"
+    }
+  ],
+  "ground_truth": null,
+  "benchmark": {
+    "id": "ovb_multi_panel_storyboard__041",
+    "case_id": "multi_panel_storyboard/041",
+    "family": "Narrative",
+    "subtask": "Multi-panel storyboard reference",
+    "instruction": "Generate a coherent video from the input numbered multi-panel storyboard. The reference defines only the key story, action stages, and their order; naturally complete the motion between panels. Character design, environment details, shot composition, and final visual style may be freely reimagined, with no requirement to match the character appearance or drawing style of the line-art storyboard. Do not generate a grid, panel borders, panel numbers, captions, timestamps, watermarks, or extra explanatory text.",
+    "reference_mapping": null
+  }
+}
