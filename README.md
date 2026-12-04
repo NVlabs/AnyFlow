@@ -21,7 +21,7 @@
 <table>
 <tr>
 <td width="40%" align="center">
-  <a href="https://youtu.be/BZtCBaqqO4s"><img src="assets/readme/anyflow2-performance.jpg" width="100%" alt="AnyFlow 2.0 performance across six applications"></a>
+  <a href="https://youtu.be/BZtCBaqqO4s"><img src="assets/readme/anyflow2-video.png" width="100%" alt="Watch the AnyFlow 2.0 overview video on YouTube"></a>
 </td>
 <td width="60%">
   <a href="AnyFlow2.0/"><b>AnyFlow 2.0</b></a><br>
