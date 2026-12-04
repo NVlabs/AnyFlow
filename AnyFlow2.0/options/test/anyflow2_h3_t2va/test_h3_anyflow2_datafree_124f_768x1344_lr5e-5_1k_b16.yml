@@ -77,4 +77,4 @@ val:
   eval_cfg:
     num_inference_steps: [4]
     val_vabench:
-      env: ~  # Set a scoring environment path to submit a Slurm job; otherwise only generate samples.
+      env: miniforge3-aarch64/envs/anyflow2_t2va_bench

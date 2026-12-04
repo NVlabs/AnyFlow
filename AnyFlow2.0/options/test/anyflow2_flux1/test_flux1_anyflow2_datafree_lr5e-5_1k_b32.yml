@@ -64,6 +64,4 @@ val:
   eval_cfg:
     num_inference_steps: [4]
     val_image_bench:
-      env: ~  # Set a scoring environment path to submit a Slurm job; otherwise only generate samples.
-      bench_source: ~  # Optional source directory if bench_image is not installed.
-      runtime: ~  # Use the default bench_image runtime, or set a runtime JSON path.
+      env: miniforge3-aarch64/envs/anyflow2_image_bench
