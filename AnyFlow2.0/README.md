@@ -16,21 +16,21 @@ We introduce **AnyFlow 2.0**, a large-scale diffusion distillation framework for
 
 ## 🛠️ Setup Environment
 
-#### 1️⃣ Create conda environment
+### 1️⃣ Create conda environment
 
 ```bash
 conda create -n anyflow2 python=3.11
 conda activate anyflow2
 ```
 
-#### 2️⃣ Install PyTorch & dependencies
+### 2️⃣ Install PyTorch & dependencies
 
 ```bash
 pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
 pip install -r requirements.txt --no-build-isolation
 ```
 
-#### 3️⃣ Install pre-commit (optional)
+### 3️⃣ Install pre-commit (optional)
 
 ```bash
 pre-commit install
@@ -38,7 +38,7 @@ pre-commit install
 
 ## 🎮 Run Demo
 
-#### 📥 Download base models
+### 📥 Download base models
 
 Download only the base models needed for your task. Use `hf auth login` if a model requires authentication.
 
@@ -57,7 +57,7 @@ hf download Wan-AI/Wan2.1-T2V-14B-Diffusers --local-dir experiments/pretrained_m
 hf download MiniMaxAI/MiniMax-H3 --exclude "FL2VA/*" "Ref2VA/*" --local-dir experiments/pretrained_models/MiniMax-H3
 ```
 
-#### 📥 Download AnyFlow 2.0 LoRAs
+### 📥 Download AnyFlow 2.0 LoRAs
 
 Download the [AnyFlow 2.0 LoRA collection](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections):
 
@@ -81,7 +81,7 @@ experiments/pretrained_models/AnyFlow2-LoRA-Collections/
     └── AnyFlow2-H3-Ref2VA-33B-4step.pt
 ```
 
-#### ▶️ Start demo
+### ▶️ Start demo
 
 ```bash
 python demo.py task=wan_t2v save_dir=results/demo
@@ -101,50 +101,57 @@ Edit the prompts in `assets/validation/` or [demo.py](demo.py) to use your own i
 
 ## 🏋️ Training
 
-Training uses **`mode: train`** configs under `options/train/`.
+### Data preparation
 
-#### Data preparation
+Download the training prompts from [AnyFlow2-Dataset](https://huggingface.co/datasets/Efficient-Large-Model/AnyFlow2-Dataset):
 
-Place the training data at the paths used by the configs:
+```bash
+hf download Efficient-Large-Model/AnyFlow2-Dataset --repo-type dataset --local-dir datasets/AnyFlow2-Dataset
+```
 
 ```text
 datasets/AnyFlow2-Dataset/
-    training/t2i/t2i_prompts_250k.json
-    training/t2v/vidprom_prompts_248k.json
-    training/ref2va/Ref2VA-20K/train.json
+└── training/
+    ├── t2i/
+    │   └── t2i_prompts_250k.json
+    ├── t2v/
+    │   └── vidprom_prompts_248k.json
+    └── ref2va/
+        └── Ref2VA-20K/
+            └── train.json
 ```
 
-| Model | Prompt field |
-|---|---|
-| FLUX.1-Dev | `origin` |
-| FLUX.3-Base | `flux3_upsampler` |
-| Wan2.1-T2V-14B | `origin` |
-| H3 T2VA | `h3_recaption` |
-| H3 Ref2VA | `caption`, with reference assets |
+| Dataset | Source | Models |
+|---|---|---|
+| T2I prompts (~250K) | [t2i-prompts-3m](https://huggingface.co/datasets/Lakonik/t2i-prompts-3m) | FLUX.1, FLUX.3 |
+| T2V prompts (~248K) | [VidProM](https://vidprom.github.io/), via [Self-Forcing](https://huggingface.co/gdhe17/Self-Forcing) | Wan2.1, H3 T2VA |
+| Ref2VA annotations (20K) | [Omni-R2V](https://huggingface.co/datasets/wxli318/Omni-R2V) | H3 Ref2VA |
 
-Text prompt JSON files map sample IDs to records containing the selected prompt field. The FLUX configs use resolution buckets; each image prompt record also needs `height` and `width`.
+The configs select the prompt field for each model. See the [dataset card](https://huggingface.co/datasets/Efficient-Large-Model/AnyFlow2-Dataset) for details.
 
-Ref2VA records follow the [bundled reference examples](assets/validation/h3/minimax_h3_ref2va_prompts.json). Keep each record's `asset` directory relative to `train.json`, with its `metadata.json` and reference media. Data-free distillation uses prompts and reference conditions without ground-truth generation targets.
+### Launch
 
-#### Launch
+Set `CONFIG_PATH` in [main.sh](main.sh) or [slurm.sh](slurm.sh) to a training config from the table below, then run:
 
 ```bash
-torchrun --nnodes 1 --nproc_per_node=8 --master_port 17154 \
-    -m far.main \
-    config_path=options/train/anyflow2_wan/wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16.yml
+# Single machine
+bash main.sh
+
+# Slurm
+bash slurm.sh
 ```
 
-Set `--nproc_per_node` to the number of GPUs you use. Logs, samples, and checkpoints go under **`experiments/<run_name>/`**, where `run_name` is the config's `name` field.
+Adjust `--nproc_per_node` in `main.sh`, or `NUM_NODES` and `PARTITION` in `slurm.sh`, for your setup. Logs, samples, and checkpoints go under **`experiments/<run_name>/`**, where `run_name` is the config's `name` field.
 
 Use the corresponding config for each model:
 
-| Model | Training config | Test config |
-|---|---|---|
-| FLUX.1-Dev | [Train](options/train/anyflow2_flux1/train_flux1_anyflow2_datafree_lr5e-5_1k_b32.yml) | [Test](options/test/anyflow2_flux1/test_flux1_anyflow2_datafree_lr5e-5_1k_b32.yml) |
-| FLUX.3-Base | [Train](options/train/anyflow2_flux3/train_flux3_anyflow2_datafree_lr5e-5_5k_b32.yml) | [Test](options/test/anyflow2_flux3/test_flux3_anyflow2_datafree_lr5e-5_5k_b32.yml) |
-| Wan2.1-T2V-14B | [Train](options/train/anyflow2_wan/wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16.yml) | [Test](options/test/anyflow2_wan/test_wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16.yml) |
-| H3 T2VA | [Train](options/train/anyflow2_h3_t2va/train_h3_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) | [Test](options/test/anyflow2_h3_t2va/test_h3_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) |
-| H3 Ref2VA | [Train](options/train/anyflow2_h3_ref2va/train_h3_ref2va_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) | [Test](options/test/anyflow2_h3_ref2va/test_h3_ref2va_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) |
+| Model | Training config | Test config | Official model | Training resources | Training time |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| FLUX.1-Dev | [Train](options/train/anyflow2_flux1/train_flux1_anyflow2_datafree_lr5e-5_1k_b32.yml) | [Test](options/test/anyflow2_flux1/test_flux1_anyflow2_datafree_lr5e-5_1k_b32.yml) | [LoRA](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections/blob/main/FLUX.1-Dev/AnyFlow2-FLUX.1-Dev-4step.pt) | 16 × GB200 | ~3.4 hr (3,000 iter) |
+| FLUX.3-Base | [Train](options/train/anyflow2_flux3/train_flux3_anyflow2_datafree_lr5e-5_5k_b32.yml) | [Test](options/test/anyflow2_flux3/test_flux3_anyflow2_datafree_lr5e-5_5k_b32.yml) | [LoRA](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections/blob/main/FLUX.3-Klevin-Base/AnyFlow2-FLUX.3-Klevin-Base-4step.pt) | 16 × GB200 | ~4.3 hr (3,000 iter) |
+| Wan2.1-T2V-14B | [Train](options/train/anyflow2_wan/wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16.yml) | [Test](options/test/anyflow2_wan/test_wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16.yml) | [LoRA](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections/blob/main/Wan2.1-T2V-14B/AnyFlow2-Wan2.1-T2V-14B-4step.pt) | 16 × GB200 | ~8.0 hr (1,000 iter) |
+| H3 T2VA | [Train](options/train/anyflow2_h3_t2va/train_h3_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) | [Test](options/test/anyflow2_h3_t2va/test_h3_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) | [LoRA](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections/blob/main/H3-T2VA-33B/AnyFlow2-H3-T2VA-33B-4step.pt) | 16 × GB200 | ~14.0 hr (1,000 iter) |
+| H3 Ref2VA | [Train](options/train/anyflow2_h3_ref2va/train_h3_ref2va_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) | [Test](options/test/anyflow2_h3_ref2va/test_h3_ref2va_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) | [LoRA](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections/blob/main/H3-Ref2VA-33B/AnyFlow2-H3-Ref2VA-33B-4step.pt) | 16 × GB200 | ~53.6 hr (1,000 iter) |
 
 ## 📊 Evaluation
 
