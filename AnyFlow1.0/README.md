@@ -1,10 +1,4 @@
-# 🚀 AnyFlow
-
-Part of the [AnyFlow Family](../README.md). Run all commands below from this project directory:
-
-```bash
-cd AnyFlow1.0
-```
+# 🚀 AnyFlow (ECCV 2026 Spotlight)
 
 [![arXiv](https://img.shields.io/badge/arXiv-2605.13724-b31b1b.svg)](https://arxiv.org/abs/2605.13724)
 [![Project Page](https://img.shields.io/badge/Project-Website-orange)](https://nvlabs.github.io/AnyFlow/)
