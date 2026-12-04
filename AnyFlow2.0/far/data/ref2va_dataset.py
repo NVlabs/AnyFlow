@@ -49,6 +49,8 @@ class Ref2VADataset(Dataset):
 
         references = metadata['references']
         item = {'id': sample['id'], 'name': sample.get('name', sample['id']), 'prompts': sample['caption'], 'references': [], 'ground_truth': None}
+        if 'seed' in sample:
+            item['seed'] = sample['seed']
         video_paths = {reference['path'] for reference in references if reference['label'].startswith('<Video ')}
         videos = {}
         for reference in references:

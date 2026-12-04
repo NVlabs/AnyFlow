@@ -5,6 +5,10 @@ mixed_precision: true
 
 # dataset and data loader settings
 datasets:
+  val_vabench:
+    type: VABenchT2VADataset
+    prompt_path: assets/benchmark/vabench/vabench_full_info.json
+
   sample:
     type: PromptDataset
     prompt_path: assets/validation/h3/minimax_h3_t2va_prompts.json
@@ -70,3 +74,7 @@ val:
     num_frames: 124
     fps: 24
     output_type: pil
+  eval_cfg:
+    num_inference_steps: [4]
+    val_vabench:
+      env: ~  # Set a scoring environment path to submit a Slurm job; otherwise only generate samples.

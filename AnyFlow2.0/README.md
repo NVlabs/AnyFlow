@@ -162,25 +162,64 @@ Adjust `--nproc_per_node`, `NUM_NODES`, and `PARTITION` for your setup. Logs, sa
 
 Use the corresponding config for each model:
 
-| Model | Training config | Test config | Official model | Training resources | Training time |
-|:---:|:---:|:---:|:---:|:---:|:---:|
-| FLUX.1-Dev | [Train](options/train/anyflow2_flux1/train_flux1_anyflow2_datafree_lr5e-5_1k_b32.yml) | [Test](options/test/anyflow2_flux1/test_flux1_anyflow2_datafree_lr5e-5_1k_b32.yml) | [LoRA](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections/blob/main/FLUX.1-Dev/AnyFlow2-FLUX.1-Dev-4step.pt) | 16 × GB200 | ~3.4 hr (3,000 iter) |
-| FLUX.3-Base | [Train](options/train/anyflow2_flux3/train_flux3_anyflow2_datafree_lr5e-5_5k_b32.yml) | [Test](options/test/anyflow2_flux3/test_flux3_anyflow2_datafree_lr5e-5_5k_b32.yml) | [LoRA](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections/blob/main/FLUX.3-Klevin-Base/AnyFlow2-FLUX.3-Klevin-Base-4step.pt) | 16 × GB200 | ~4.3 hr (3,000 iter) |
-| Wan2.1-T2V-14B | [Train](options/train/anyflow2_wan/wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16.yml) | [Test](options/test/anyflow2_wan/test_wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16.yml) | [LoRA](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections/blob/main/Wan2.1-T2V-14B/AnyFlow2-Wan2.1-T2V-14B-4step.pt) | 16 × GB200 | ~8.0 hr (1,000 iter) |
-| H3 T2VA | [Train](options/train/anyflow2_h3_t2va/train_h3_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) | [Test](options/test/anyflow2_h3_t2va/test_h3_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) | [LoRA](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections/blob/main/H3-T2VA-33B/AnyFlow2-H3-T2VA-33B-4step.pt) | 16 × GB200 | ~14.0 hr (1,000 iter) |
-| H3 Ref2VA | [Train](options/train/anyflow2_h3_ref2va/train_h3_ref2va_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) | [Test](options/test/anyflow2_h3_ref2va/test_h3_ref2va_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) | [LoRA](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections/blob/main/H3-Ref2VA-33B/AnyFlow2-H3-Ref2VA-33B-4step.pt) | 16 × GB200 | ~53.6 hr (1,000 iter) |
+| Model | Training config | Official model | Training resources | Training time |
+|:---:|:---:|:---:|:---:|:---:|
+| FLUX.1-Dev | [Train](options/train/anyflow2_flux1/train_flux1_anyflow2_datafree_lr5e-5_1k_b32.yml) | [LoRA](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections/blob/main/FLUX.1-Dev/AnyFlow2-FLUX.1-Dev-4step.pt) | 16 × GB200 | ~3.4 hr (3,000 iter) |
+| FLUX.3-Base | [Train](options/train/anyflow2_flux3/train_flux3_anyflow2_datafree_lr5e-5_5k_b32.yml) | [LoRA](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections/blob/main/FLUX.3-Klevin-Base/AnyFlow2-FLUX.3-Klevin-Base-4step.pt) | 16 × GB200 | ~4.3 hr (3,000 iter) |
+| Wan2.1-T2V-14B | [Train](options/train/anyflow2_wan/wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16.yml) | [LoRA](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections/blob/main/Wan2.1-T2V-14B/AnyFlow2-Wan2.1-T2V-14B-4step.pt) | 16 × GB200 | ~8.0 hr (1,000 iter) |
+| H3 T2VA | [Train](options/train/anyflow2_h3_t2va/train_h3_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) | [LoRA](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections/blob/main/H3-T2VA-33B/AnyFlow2-H3-T2VA-33B-4step.pt) | 16 × GB200 | ~14.0 hr (1,000 iter) |
+| H3 Ref2VA | [Train](options/train/anyflow2_h3_ref2va/train_h3_ref2va_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) | [LoRA](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections/blob/main/H3-Ref2VA-33B/AnyFlow2-H3-Ref2VA-33B-4step.pt) | 16 × GB200 | ~53.6 hr (1,000 iter) |
 
 ## 📊 Evaluation
 
-Use **`mode: eval`** configs under `options/test/` for batch inference on the bundled validation prompts:
+### Evaluation protocol
+
+| Model | Metric | Test config | Generation assets | Scoring repository |
+|:---:|:---:|:---:|:---:|:---:|
+| FLUX.1-Dev | GenEval, DPG-Bench, OneIG | [Test](options/test/anyflow2_flux1/test_flux1_anyflow2_datafree_lr5e-5_1k_b32.yml) | [assets/benchmark/image_bench/image_bench_full_info.json](assets/benchmark/image_bench/image_bench_full_info.json) | [guyuchao/anyflow2-image-bench](https://github.com/guyuchao/anyflow2-image-bench) |
+| FLUX.3-Base | GenEval, DPG-Bench, OneIG | [Test](options/test/anyflow2_flux3/test_flux3_anyflow2_datafree_lr5e-5_5k_b32.yml) | [assets/benchmark/image_bench/image_bench_full_info.json](assets/benchmark/image_bench/image_bench_full_info.json) | [guyuchao/anyflow2-image-bench](https://github.com/guyuchao/anyflow2-image-bench) |
+| Wan2.1-T2V-14B | VBench | [Test](options/test/anyflow2_wan/test_wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16.yml) | [assets/benchmark/vbench/vbench_full_info.json](assets/benchmark/vbench/vbench_full_info.json) | [guyuchao/VBench](https://github.com/guyuchao/VBench) |
+| H3 T2VA | VBench, VABench | [Test](options/test/anyflow2_h3_t2va/test_h3_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) | [assets/benchmark/vabench/vabench_full_info.json](assets/benchmark/vabench/vabench_full_info.json) | [guyuchao/anyflow2-t2va-bench](https://github.com/guyuchao/anyflow2-t2va-bench) |
+| H3 Ref2VA | OmniVBench | [Test](options/test/anyflow2_h3_ref2va/test_h3_ref2va_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) | [assets/benchmark/ref2va_bench/ref2va_bench_full_info.json](assets/benchmark/ref2va_bench/ref2va_bench_full_info.json) | [guyuchao/anyflow2-ref2va-bench](https://github.com/guyuchao/anyflow2-ref2va-bench) |
+
+### 1. Install the benchmark
+
+Follow the corresponding benchmark repository to install its evaluation environment and dependencies.
+
+### 2. Generate benchmark samples
+
+Set `CONFIG_PATH` to the model's test config under `options/test/`.
+
+**Single-machine evaluation**
 
 ```bash
-torchrun --nnodes 1 --nproc_per_node=4 --master_port 17154 \
+CONFIG_PATH="options/test/anyflow2_wan/test_wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16.yml"
+
+torchrun --nnodes 1 --nproc_per_node=4 --master_port 12345 \
     -m far.main \
-    config_path=options/test/anyflow2_wan/test_wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16.yml
+    config_path="$CONFIG_PATH"
 ```
 
-Outputs and logs are written under **`results/<run_name>/`**. The test configs load the matching LoRA checkpoint with `pretrained_weight: ema`. To use your own checkpoint, update `models.transformer_cfg.pretrained_path` in the selected config.
+**Slurm evaluation**
+
+```bash
+CONFIG_PATH="options/test/anyflow2_wan/test_wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16.yml"
+NUM_NODES=4
+PARTITION="batch,backfill"
+NUM_ARRAY_TASKS=10
+
+python -m slurm.base \
+    num_nodes="$NUM_NODES" \
+    config_path="$CONFIG_PATH" \
+    partition="$PARTITION" \
+    num_array_tasks="$NUM_ARRAY_TASKS"
+```
+
+Benchmark samples are saved under `results/<run_name>/visualization/<benchmark_name>/iter_final/sample_step_4/samples/`.
+
+### 3. Compute evaluation scores
+
+Follow the scoring instructions in the corresponding benchmark repository to evaluate the generated samples.
 
 ## 📜 License
 

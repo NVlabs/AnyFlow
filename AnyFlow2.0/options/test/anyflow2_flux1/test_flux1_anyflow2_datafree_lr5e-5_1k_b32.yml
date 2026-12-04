@@ -5,6 +5,13 @@ mixed_precision: true
 
 # dataset and data loader settings
 datasets:
+  val_image_bench:
+    type: ImageBenchDataset
+    prompt_path: assets/benchmark/image_bench/image_bench_full_info.json
+    caption_key: prompt
+    height: 1024
+    width: 1024
+
   sample:
     type: PromptDataset
     prompt_path: assets/validation/flux/eval_caption_t2i.json
@@ -54,3 +61,9 @@ val:
     width: 1024
     seed: [0, 1]
     num_inference_steps: [4]
+  eval_cfg:
+    num_inference_steps: [4]
+    val_image_bench:
+      env: ~  # Set a scoring environment path to submit a Slurm job; otherwise only generate samples.
+      bench_source: ~  # Optional source directory if bench_image is not installed.
+      runtime: ~  # Use the default bench_image runtime, or set a runtime JSON path.

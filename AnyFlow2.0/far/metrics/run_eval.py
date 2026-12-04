@@ -24,7 +24,6 @@ from far.metrics.image_bench import ImageBenchEvaluator
 from far.metrics.ref2va_bench import Ref2VABenchEvaluator
 from far.metrics.vabench import VABenchEvaluator
 from far.metrics.vbench import VBenchEvaluator
-from far.metrics.vbench2 import VBench2Evaluator
 from far.metrics.vbench_i2v import VBenchI2VEvaluator
 from far.utils.dist_util import dist_barrier, dist_init, is_main_process
 
@@ -65,8 +64,6 @@ def build_evaluator(cfg, benchmark_name, save_root_dir, device):
         )
     if benchmark_name == 'val_vbench':
         return VBenchEvaluator(save_root_dir, device=device)
-    if benchmark_name == 'val_vbench2':
-        return VBench2Evaluator(save_root_dir, device=device)
     if benchmark_name == 'val_vbench_i2v':
         resolution = cfg['val']['eval_cfg']['vbench_i2v']['resolution']
         return VBenchI2VEvaluator(save_root_dir, resolution=resolution, device=device)

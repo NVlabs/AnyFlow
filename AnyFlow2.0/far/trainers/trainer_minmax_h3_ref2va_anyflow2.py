@@ -680,7 +680,7 @@ class MinMaxH3Ref2VAAnyFlow2Trainer(AnyFlow2SeedMixin, MinMaxH3Trainer):
                 'width': cfg['val']['sample_cfg']['width'],
                 'num_frames': cfg['val']['sample_cfg']['num_frames'],
                 'num_inference_steps': num_inference_steps,
-                'generator': torch.Generator(device='cpu').manual_seed(int(cfg['val']['sample_cfg']['seed'][0])),
+                'generator': torch.Generator(device='cpu').manual_seed(int(record['seed'])),
                 'output_type': cfg['val']['sample_cfg']['output_type'],
                 'output': ['videos', 'audio', 'sampling_rate'],
             }

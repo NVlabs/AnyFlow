@@ -5,6 +5,11 @@ mixed_precision: true
 
 # dataset and data loader settings
 datasets:
+  val_ref2va_bench:
+    type: Ref2VADataset
+    prompt_path: assets/benchmark/ref2va_bench/ref2va_bench_full_info.json
+    asset_root: datasets/AnyFlow2-Dataset/benchmark/omnivbench
+
   sample:
     type: Ref2VADataset
     prompt_path: assets/validation/h3/minimax_h3_ref2va_prompts.json
@@ -68,4 +73,7 @@ val:
     seed: [0, 1]
     num_inference_steps: [4]
     output_type: pil
-
+  eval_cfg:
+    num_inference_steps: [4]
+    val_ref2va_bench:
+      env: ~  # Set a scoring environment path to submit a Slurm job; otherwise only generate samples.

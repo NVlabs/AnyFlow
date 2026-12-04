@@ -10,7 +10,6 @@ einops==0.8.1
 filelock
 ftfy
 git+https://github.com/guyuchao/VBench.git
-git+https://github.com/guyuchao/VBench.git#egg=vbench2&subdirectory=VBench-2.0
 huggingface_hub[cli]>=1.32,<2
 numpy<2.0.0
 omegaconf==2.3.0

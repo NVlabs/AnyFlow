@@ -5,6 +5,11 @@ mixed_precision: true
 
 # dataset and data loader settings
 datasets:
+  val_vbench:
+    type: VBenchT2VDataset
+    json_path: assets/benchmark/vbench/vbench_full_info.json
+    caption_key: aug_prompt_en
+
   sample:
     type: PromptDataset
     prompt_path: assets/validation/wan/eval_caption_t2v.json
@@ -60,4 +65,7 @@ val:
     num_inference_steps: [4]
     num_frames: 81
     fps: 16
-
+  eval_cfg:
+    num_inference_steps: [4]
+    val_vbench:
+      env: ~  # Set a scoring environment path to submit a Slurm job; otherwise only generate samples.

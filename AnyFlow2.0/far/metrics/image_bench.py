@@ -8,7 +8,8 @@ import sys
 class ImageBenchEvaluator:
     def __init__(self, cfg, device):
         options = cfg['val']['eval_cfg']['val_image_bench']
-        sys.path.insert(0, options['bench_source'])
+        if options.get('bench_source'):
+            sys.path.insert(0, options['bench_source'])
         from bench_image import ImageBench
 
         self.evaluator = ImageBench(runtime=options['runtime'])
