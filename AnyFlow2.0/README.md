@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="../assets/branding/anyflow.png" width="500" alt="AnyFlow">
-</p>
-
 # 🚀 AnyFlow 2.0
 
 [![arXiv](https://img.shields.io/badge/arXiv-2612.05524-b31b1b.svg)](https://arxiv.org/abs/2612.05524)
@@ -69,20 +65,20 @@ Download the [AnyFlow 2.0 LoRA collection](https://huggingface.co/guyuchao/AnyFl
 hf download guyuchao/AnyFlow2-LoRA-Collections --local-dir experiments/pretrained_models/AnyFlow2-LoRA-Collections
 ```
 
-The demo and test configs use the following layout, including the `FLUX.3-Klevin-Base` directory name:
+The demo and test configs use the following directory layout:
 
 ```text
 experiments/pretrained_models/AnyFlow2-LoRA-Collections/
-    FLUX.1-Dev/
-        AnyFlow2-FLUX.1-Dev-4step.pt
-    FLUX.3-Klevin-Base/
-        AnyFlow2-FLUX.3-Klevin-Base-4step.pt
-    Wan2.1-T2V-14B/
-        AnyFlow2-Wan2.1-T2V-14B-4step.pt
-    H3-T2VA-33B/
-        AnyFlow2-H3-T2VA-33B-4step.pt
-    H3-Ref2VA-33B/
-        AnyFlow2-H3-Ref2VA-33B-4step.pt
+├── FLUX.1-Dev/
+│   └── AnyFlow2-FLUX.1-Dev-4step.pt
+├── FLUX.3-Klevin-Base/
+│   └── AnyFlow2-FLUX.3-Klevin-Base-4step.pt
+├── Wan2.1-T2V-14B/
+│   └── AnyFlow2-Wan2.1-T2V-14B-4step.pt
+├── H3-T2VA-33B/
+│   └── AnyFlow2-H3-T2VA-33B-4step.pt
+└── H3-Ref2VA-33B/
+    └── AnyFlow2-H3-Ref2VA-33B-4step.pt
 ```
 
 #### ▶️ Start demo
@@ -93,24 +89,15 @@ python demo.py task=wan_t2v save_dir=results/demo
 
 Select another task with `task`:
 
-| Task | Model | Output |
+| Task | Model | Command |
 |---|---|---|
-| `flux1_t2i` | FLUX.1-Dev | `flux1_t2i.png` |
-| `flux3_t2i` | FLUX.3-Base | `flux3_t2i.png` |
-| `wan_t2v` | Wan2.1-T2V-14B | `wan_t2v.mp4` |
-| `h3_t2va` | H3-T2VA-33B | `h3_t2va.mp4` with audio |
-| `h3_ref2va` | H3-Ref2VA-33B | `h3_ref2va.mp4` with audio |
+| `flux1_t2i` | FLUX.1-Dev | `python demo.py task=flux1_t2i save_dir=results/demo` |
+| `flux3_t2i` | FLUX.3-Base | `python demo.py task=flux3_t2i save_dir=results/demo` |
+| `wan_t2v` | Wan2.1-T2V-14B | `python demo.py task=wan_t2v save_dir=results/demo` |
+| `h3_t2va` | H3-T2VA-33B | `python demo.py task=h3_t2va save_dir=results/demo` |
+| `h3_ref2va` | H3-Ref2VA-33B | `python demo.py task=h3_ref2va save_dir=results/demo` |
 
-For example:
-
-```bash
-python demo.py task=flux1_t2i save_dir=results/demo
-python demo.py task=flux3_t2i save_dir=results/demo
-python demo.py task=h3_t2va save_dir=results/demo
-python demo.py task=h3_ref2va save_dir=results/demo
-```
-
-Each example runs on one CUDA device and uses a fixed prompt from `assets/validation/`, 4 inference steps, and seed 1. Edit the prompt assets or the selected example in [demo.py](demo.py) to use your own inputs. H3 Ref2VA includes bundled reference examples. Use a GPU with enough memory for the selected model and its components.
+Edit the prompts in `assets/validation/` or [demo.py](demo.py) to use your own inputs.
 
 ## 🏋️ Training
 
