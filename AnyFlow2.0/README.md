@@ -103,10 +103,10 @@ Edit the prompts in `assets/validation/` or [demo.py](demo.py) to use your own i
 
 ### Data preparation
 
-Download the training prompts from [AnyFlow2-Dataset](https://huggingface.co/datasets/Efficient-Large-Model/AnyFlow2-Dataset):
+Download the training prompts from [AnyFlow2-Dataset](https://huggingface.co/datasets/dc-ai/AnyFlow2-Dataset):
 
 ```bash
-hf download Efficient-Large-Model/AnyFlow2-Dataset --repo-type dataset --local-dir datasets/AnyFlow2-Dataset
+hf download dc-ai/AnyFlow2-Dataset --repo-type dataset --local-dir datasets/AnyFlow2-Dataset
 ```
 
 ```text
@@ -127,7 +127,7 @@ datasets/AnyFlow2-Dataset/
 | T2V prompts (~248K) | [VidProM](https://vidprom.github.io/), via [Self-Forcing](https://huggingface.co/gdhe17/Self-Forcing) | Wan2.1, H3 T2VA |
 | Ref2VA annotations (20K) | [Omni-R2V](https://huggingface.co/datasets/wxli318/Omni-R2V) | H3 Ref2VA |
 
-The configs select the prompt field for each model. See the [dataset card](https://huggingface.co/datasets/Efficient-Large-Model/AnyFlow2-Dataset) for details.
+The configs select the prompt field for each model. See the [dataset card](https://huggingface.co/datasets/dc-ai/AnyFlow2-Dataset) for details.
 
 ### Launch
 
