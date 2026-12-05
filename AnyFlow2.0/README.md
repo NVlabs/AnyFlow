@@ -103,31 +103,53 @@ Edit the prompts in `assets/validation/` or [demo.py](demo.py) to use your own i
 
 ### Data preparation
 
-Download the training prompts from [AnyFlow2-Dataset](https://huggingface.co/datasets/dc-ai/AnyFlow2-Dataset):
+Download the training data and benchmark assets from [AnyFlow2-Dataset](https://huggingface.co/datasets/dc-ai/AnyFlow2-Dataset):
 
 ```bash
 hf download dc-ai/AnyFlow2-Dataset --repo-type dataset --local-dir datasets/AnyFlow2-Dataset
 ```
 
+For H3 Ref2VA training, merge and extract the two Ref2VA-20K archive volumes:
+
+```bash
+(
+  cd datasets/AnyFlow2-Dataset/training/ref2va/Ref2VA-20K
+  cat samples.zip.001 samples.zip.002 > samples.zip
+  unzip samples.zip
+)
+```
+
+After extracting the training and benchmark archives (see Evaluation below), the data layout is:
+
 ```text
 datasets/AnyFlow2-Dataset/
-└── training/
-    ├── t2i/
-    │   └── t2i_prompts_250k.json
-    ├── t2v/
-    │   └── vidprom_prompts_248k.json
-    └── ref2va/
-        └── Ref2VA-20K/
-            └── train.json
+├── training/
+│   ├── t2i/
+│   │   └── t2i_prompts_250k.json
+│   ├── t2v/
+│   │   └── vidprom_prompts_248k.json
+│   └── ref2va/
+│       └── Ref2VA-20K/
+│           ├── train.json
+│           └── samples/
+│               └── <sample_id>/
+│                   ├── metadata.json
+│                   └── references/
+└── benchmark/
+    └── omnivbench/
+        └── samples/
+            └── <sample_id>/
+                ├── metadata.json
+                └── references/
 ```
 
 | Dataset | Source | Models |
 |---|---|---|
 | T2I prompts (~250K) | [t2i-prompts-3m](https://huggingface.co/datasets/Lakonik/t2i-prompts-3m) | FLUX.1, FLUX.3 |
 | T2V prompts (~248K) | [VidProM](https://vidprom.github.io/), via [Self-Forcing](https://huggingface.co/gdhe17/Self-Forcing) | Wan2.1, H3 T2VA |
-| Ref2VA annotations (20K) | [Omni-R2V](https://huggingface.co/datasets/wxli318/Omni-R2V) | H3 Ref2VA |
+| Ref2VA-20K | [Omni-R2V](https://huggingface.co/datasets/wxli318/Omni-R2V), plus a small amount of self-collected data | H3 Ref2VA |
 
-The configs select the prompt field for each model. See the [dataset card](https://huggingface.co/datasets/dc-ai/AnyFlow2-Dataset) for details.
+Ref2VA-20K includes captions, per-sample metadata, and reference images, videos, and audio. The configs select the prompt field for each model. See the [dataset card](https://huggingface.co/datasets/dc-ai/AnyFlow2-Dataset) for details.
 
 ### Launch
 
@@ -181,6 +203,16 @@ Use the corresponding config for each model:
 | Wan2.1-T2V-14B | [VBench](https://arxiv.org/abs/2311.17982) | [Test](options/test/anyflow2_wan/test_wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16.yml) | [LoRA](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections/blob/main/Wan2.1-T2V-14B/AnyFlow2-Wan2.1-T2V-14B-4step.pt) | samples | [guyuchao/anyflow2-vbench](https://github.com/guyuchao/anyflow2-vbench) |
 | H3 T2VA | [VBench](https://arxiv.org/abs/2311.17982), [Audiobox Aesthetics](https://arxiv.org/abs/2502.05139), [ImageBind](https://arxiv.org/abs/2305.05665), [DeSync](https://arxiv.org/abs/2401.16423), [JavisScore](https://arxiv.org/abs/2503.23377) | [Test](options/test/anyflow2_h3_t2va/test_h3_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) | [LoRA](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections/blob/main/H3-T2VA-33B/AnyFlow2-H3-T2VA-33B-4step.pt) | samples | [guyuchao/anyflow2-t2va-bench](https://github.com/guyuchao/anyflow2-t2va-bench) |
 | H3 Ref2VA | [OmniVBench](https://arxiv.org/abs/2609.22069) | [Test](options/test/anyflow2_h3_ref2va/test_h3_ref2va_anyflow2_datafree_124f_768x1344_lr5e-5_1k_b16.yml) | [LoRA](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections/blob/main/H3-Ref2VA-33B/AnyFlow2-H3-Ref2VA-33B-4step.pt) | samples | [guyuchao/anyflow2-ref2va-bench](https://github.com/guyuchao/anyflow2-ref2va-bench) |
+
+### Benchmark data preparation
+
+For H3 Ref2VA evaluation, extract the OmniVBench archive included in the full dataset download above:
+
+```bash
+unzip datasets/AnyFlow2-Dataset/benchmark/omnivbench/samples.zip -d datasets/AnyFlow2-Dataset/benchmark/omnivbench
+```
+
+The archive contains metadata and reference media for 813 benchmark cases. The prompts are included in [assets/benchmark/ref2va_bench/ref2va_bench_full_info.json](assets/benchmark/ref2va_bench/ref2va_bench_full_info.json). The extracted `samples/` directory sits under `datasets/AnyFlow2-Dataset/benchmark/omnivbench/`, matching `datasets.val_ref2va_bench.asset_root` in the test config.
 
 ### 1. Install the benchmark
 
