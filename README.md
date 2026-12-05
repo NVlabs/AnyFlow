@@ -27,7 +27,7 @@
   <a href="AnyFlow2.0/"><b>AnyFlow 2.0</b></a><br>
   Unified diffusion distillation framework.<br>
   <sub>Supports data-free bidirectional diffusion distillation and autoregressive video diffusion post-training.</sub><br>
-  <sub><a href="https://arxiv.org/abs/2612.05524">Paper</a> · <a href="https://nvlabs.github.io/AnyFlow/2.0/">Project page</a> · <a href="AnyFlow2.0/">Code</a> · <a href="https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections">Models</a> · <a href="https://youtu.be/BZtCBaqqO4s">Video</a></sub>
+  <sub><a href="https://arxiv.org/abs/2612.05524">Paper</a> · <a href="https://nvlabs.github.io/AnyFlow/2.0/">Project page</a> · <a href="AnyFlow2.0/">Code</a> · <a href="https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections">Models</a> · <a href="https://youtu.be/BZtCBaqqO4s">Video</a></sub>
 </td>
 </tr>
 <tr>
@@ -77,14 +77,14 @@ AnyFlow 2.0 is a unified diffusion distillation framework for text-to-image, tex
 
 | Models | Application | Link |
 |---|---|---|
-| FLUX.1-Dev / FLUX.3-Base | Text-to-image generation | [Models](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections) |
-| Wan2.1-T2V-14B | Text-to-video generation | [Models](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections) |
-| H3-T2VA-33B | Text-to-audio-video generation | [Models](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections) |
-| H3-Ref2VA-33B | Reference-to-audio-video generation | [Models](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections) |
-| SolarWM-H3 | Video world modeling | [Models](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections) |
-| SolarRenderer-H3 | Streaming generative rendering | [Models](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections) |
+| FLUX.1-Dev / FLUX.3-Base | Text-to-image generation | [Models](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections) |
+| Wan2.1-T2V-14B | Text-to-video generation | [Models](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections) |
+| H3-T2VA-33B | Text-to-audio-video generation | [Models](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections) |
+| H3-Ref2VA-33B | Reference-to-audio-video generation | [Models](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections) |
+| SolarWM-H3 | Video world modeling | [Models](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections) |
+| SolarRenderer-H3 | Streaming generative rendering | [Models](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections) |
 
-[Paper](https://arxiv.org/abs/2612.05524) · [Code and instructions](AnyFlow2.0/) · [Models](https://huggingface.co/guyuchao/AnyFlow2-LoRA-Collections) · [Project page](https://nvlabs.github.io/AnyFlow/2.0/) · [Video](https://youtu.be/BZtCBaqqO4s)
+[Paper](https://arxiv.org/abs/2612.05524) · [Code and instructions](AnyFlow2.0/) · [Models](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections) · [Project page](https://nvlabs.github.io/AnyFlow/2.0/) · [Video](https://youtu.be/BZtCBaqqO4s)
 
 ## AnyFlow 1.0 — On-Policy Flow Map Distillation
 
