@@ -29,7 +29,7 @@ class SlurmEvalMetricsConfig(SlurmBaseConfig):
     eval_env: str = MISSING
 
     job_name: str = 'far-eval'
-    entrance: str = 'far.metrics.run_eval'
+    entrance: str = 'anyflow.metrics.run_eval'
     first_task_id: int = 1
     num_array_tasks: int = 1
     max_running_tasks: int = 1

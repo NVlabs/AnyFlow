@@ -86,7 +86,7 @@ hf download dc-ai/vidprom_dummy --repo-type dataset --local-dir datasets/vidprom
 
 ```bash
 torchrun --nnodes 1 --nproc_per_node=8 --master_port 17154 \
-    -m far.main \
+    -m anyflow.main \
     config_path=options/train/anyflow/farwan_causal/pretrain/train_farwan1b_student_shift5_81f_480p_lr5e-5_6k_b32.yml
 ```
 
@@ -115,7 +115,7 @@ hf download dc-ai/vbench_i2v --repo-type dataset --local-dir datasets/vbench_i2v
 
 ```bash
 torchrun --nnodes 1 --nproc_per_node=8 --master_port 17154 \
-    -m far.main \
+    -m anyflow.main \
     config_path=options/test/anyflow/test_AnyFlow-FAR-Wan2.1-1.3B-Diffusers.yml
 ```
 

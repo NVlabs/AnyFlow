@@ -161,7 +161,7 @@ Set `CONFIG_PATH` to a training config from the table below.
 CONFIG_PATH="options/train/anyflow2_wan/wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16.yml"
 
 torchrun --nnodes 1 --nproc_per_node=4 --master_port 12345 \
-    -m far.main \
+    -m anyflow.main \
     config_path="$CONFIG_PATH"
 ```
 
@@ -235,7 +235,7 @@ Set `CONFIG_PATH` to the model's test config under `options/test/`.
 CONFIG_PATH="options/test/anyflow2_wan/test_wan14b_480p_anyflow2_datafree_lr5e-5_1k_b16.yml"
 
 torchrun --nnodes 1 --nproc_per_node=4 --master_port 12345 \
-    -m far.main \
+    -m anyflow.main \
     config_path="$CONFIG_PATH"
 ```
 

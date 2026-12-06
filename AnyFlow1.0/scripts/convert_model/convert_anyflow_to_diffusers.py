@@ -25,12 +25,12 @@ from diffusers.utils import export_to_video
 from PIL import Image
 from torchvision import transforms
 
-from far.models.transformer_far_wan_model import FAR_Wan_Transformer3DModel
-from far.pipelines.pipeline_far_wan_anyflow import FARWanAnyFlowPipeline
-from far.pipelines.pipeline_wan_anyflow import WanAnyFlowPipeline
-from far.schedulers.scheduling_flowmap_euler_discrete import FlowMapDiscreteScheduler
-from far.utils.video_util import select_frame_indices
-from far.utils.vis_util import draw_rectangle
+from anyflow.models.transformer_far_wan_model import FAR_Wan_Transformer3DModel
+from anyflow.pipelines.pipeline_far_wan_anyflow import FARWanAnyFlowPipeline
+from anyflow.pipelines.pipeline_wan_anyflow import WanAnyFlowPipeline
+from anyflow.schedulers.scheduling_flowmap_euler_discrete import FlowMapDiscreteScheduler
+from anyflow.utils.video_util import select_frame_indices
+from anyflow.utils.vis_util import draw_rectangle
 
 decord.bridge.set_bridge('torch')
 

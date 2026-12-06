@@ -2,7 +2,7 @@
 
 
 ```bash
-python -m far.data.web_dataset.generate_meta \
+python -m anyflow.data.web_dataset.generate_meta \
     data_dir=datasets/vidprom_text2video_dummy_dataset \
     save_path=assets/data/meta/vidprom_text2video_dummy_dataset/raw.json
 ```

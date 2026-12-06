@@ -15,5 +15,5 @@
 # SPDX-License-Identifier: Apache-2.0
 
 torchrun --nnodes 1 --nproc_per_node=8 --master_port 17154 \
-    -m far.main \
+    -m anyflow.main \
     config_path=options/test/anyflow/test_AnyFlow-FAR-Wan2.1-1.3B-Diffusers.yml

@@ -51,7 +51,7 @@ class SlurmBaseConfig:
     interactive: bool = False
     only_generate_script: bool = True
 
-    entrance: str = 'far.main'
+    entrance: str = 'anyflow.main'
     config_path: str = MISSING
 
 

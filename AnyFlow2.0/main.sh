@@ -18,5 +18,5 @@ CONFIG_PATH="options/test/anyflow2_wan/test_wan14b_480p_anyflow2_datafree_lr5e-5
 
 
 torchrun --nnodes 1 --nproc_per_node=4 --master_port 12345 \
-    -m far.main \
+    -m anyflow.main \
     config_path="$CONFIG_PATH"

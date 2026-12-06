@@ -24,11 +24,11 @@ from omegaconf import MISSING, OmegaConf
 from PIL import Image
 from torchvision import transforms
 
-from far.models.transformer_far_wan_model import FAR_Wan_Transformer3DModel
-from far.pipelines.pipeline_far_wan_anyflow import FARWanAnyFlowPipeline
-from far.pipelines.pipeline_wan_anyflow import WanAnyFlowPipeline
-from far.utils.video_util import select_frame_indices
-from far.utils.vis_util import draw_rectangle
+from anyflow.models.transformer_far_wan_model import FAR_Wan_Transformer3DModel
+from anyflow.pipelines.pipeline_far_wan_anyflow import FARWanAnyFlowPipeline
+from anyflow.pipelines.pipeline_wan_anyflow import WanAnyFlowPipeline
+from anyflow.utils.video_util import select_frame_indices
+from anyflow.utils.vis_util import draw_rectangle
 
 decord.bridge.set_bridge('torch')
 
