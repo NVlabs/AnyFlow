@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14251c">
+  <meta name="description" content="SAIL-RL is a training-time harness that uses rollout feedback to adapt prompts and rubrics for diffusion reinforcement learning.">
+  <title>SAIL-RL · Supervising Diffusion RL with Agents in the Loop</title>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script src="assets/cases.js?v=3" defer></script>
+  <script src="assets/metrics.js" defer></script>
+  <script src="project.js?v=3" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="#top">
+        <span class="wordmark-mark" aria-hidden="true"></span>SAIL-RL
+      </a>
+      <nav aria-label="Project navigation">
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+        <a href="#comparisons">Comparisons</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="title">
+      <div class="shell hero-copy">
+        <h1 id="title"><span>SAIL-RL</span>Supervising Diffusion Reinforcement Learning with Agents in the Loop</h1>
+        <p class="hero-summary">A training-time harness for diffusion RL</p>
+        <div class="hero-actions">
+          <span class="button button-pending">Code <span>Coming soon</span></span>
+        </div>
+        <div class="byline">
+          <ul class="authors" aria-label="Authors">
+            <li><a href="https://openreview.net/profile?id=~Junyi_Wu4">Junyi Wu</a></li>
+            <li><a href="https://openreview.net/profile?id=~Yuchao_Gu1">Yuchao Gu</a></li>
+            <li><a href="https://openreview.net/profile?id=~Junyu_Chen4">Junyu Chen</a></li>
+            <li><a href="https://openreview.net/profile?id=~Wenhang_Ge1">Wenhang Ge</a></li>
+            <li><a href="https://openreview.net/profile?id=~Song_Han5">Song Han</a></li>
+            <li><a href="https://openreview.net/profile?id=~Han_Cai1">Han Cai</a><sup>*</sup></li>
+          </ul>
+          <p class="affiliation">NVIDIA</p>
+          <p class="author-notes">* <a href="mailto:hcai@nvidia.com">Corresponding author.</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell paper-abstract" id="abstract" aria-labelledby="abstract-title">
+      <h2 id="abstract-title">Abstract</h2>
+      <p>Diffusion reinforcement learning (RL) improves image generation during post-training by using reward feedback to correct generation errors and enhance visual quality. Prior work has largely focused on reward models and optimization algorithms, while often relying on fixed, handcrafted training prompts and scoring criteria. Static supervision falls behind when training tasks no longer expose the model’s errors or rubrics fail to distinguish them. To bridge this gap, we introduce <strong>SAIL-RL</strong>, a <strong>training-time harness for diffusion RL</strong> that uses rollout feedback to adapt training prompts and rubrics to the model’s evolving weaknesses. To achieve this, SAIL-RL co-evolves Prompt Skills and Rubric Skills, reusable strategies for task construction and evaluation. The agent reviews groups of generated images alongside their question-level scores to decide which requirements future prompts should emphasize and which errors their rubrics should penalize.</p>
+      <p>Experiments on FLUX.2 and Z-Image show that SAIL-RL consistently outperforms RL with fixed, handcrafted prompts and rubrics throughout training. With the same RL optimization algorithm, SAIL-RL achieves higher final scores on FLUX.2 than fixed supervision on both CVTG word accuracy (59.53 vs. 41.73) and GenEval2 GM (39.92 vs. 36.10), highlighting the potential of incorporating agents into the RL post-training loop.</p>
+    </section>
+
+    <section class="story-band" id="supervision" aria-labelledby="supervision-title">
+      <div class="shell section">
+        <div class="section-heading">
+          <h2 id="supervision-title">Prompts define the training task</h2>
+          <p>Training prompts are inputs to the generator and determine what it practices. As the model masters simpler tasks, harder prompts expose new errors. Here, the task progresses from rendering one departure to keeping each destination, time, and platform on the correct row.</p>
+        </div>
+
+        <div class="timetable-progression">
+          <figure>
+            <img src="assets/timetable/one-departure.webp" width="710" height="725" loading="lazy" alt="One departure board entry, CENTRAL at 09:15">
+          </figure>
+          <figure>
+            <img src="assets/timetable/two-departures.webp" width="714" height="725" loading="lazy" alt="Departure board showing CENTRAL at 09:15 and RIVERSIDE at 09:28">
+          </figure>
+          <figure>
+            <img src="assets/timetable/with-platforms.webp" width="715" height="725" loading="lazy" alt="Departure board with destination, time, and platform columns in a station">
+          </figure>
+        </div>
+
+        <div class="judge-example" aria-labelledby="judge-title">
+          <div class="section-heading">
+            <h3 id="judge-title">Rubrics define what to check</h3>
+            <p>Rubrics turn prompt requirements into questions for the verifier, whose scores determine the training reward. Here, both boards score well on legibility. Checking for <strong>CENTRAL at 09:15</strong> gives the board that shows 09:13 a lower score.</p>
+          </div>
+          <fieldset class="judge-questions">
+            <legend>Rubric question</legend>
+            <label><input type="radio" name="rubric-question" value="legibility" checked><span>Is the text legible?</span></label>
+            <label><input type="radio" name="rubric-question" value="departure"><span>Does CENTRAL depart at 09:15?</span></label>
+          </fieldset>
+          <div class="judge-outputs">
+            <figure>
+              <img src="assets/timetable/correct.webp" width="1000" height="667" loading="lazy" alt="Readable timetable with the correct CENTRAL departure at 09:15">
+              <figcaption class="judge-caption"><strong>CENTRAL 09:15</strong><span>Verifier Yes probability <output id="score-correct">0.96</output></span></figcaption>
+            </figure>
+            <figure>
+              <img src="assets/timetable/incorrect.webp" width="1000" height="667" loading="lazy" alt="Readable timetable with the wrong CENTRAL departure at 09:13">
+              <figcaption class="judge-caption"><strong>CENTRAL 09:13</strong><span>Verifier Yes probability <output id="score-incorrect">0.95</output></span></figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="method-band" id="method" aria-labelledby="method-title">
+      <div class="shell section">
+        <h2 class="method-heading" id="method-title">The training-time harness</h2>
+        <ol class="method-details" role="list">
+          <li>
+            <p class="method-step">Step 1</p>
+            <h3>Rollout Reflection</h3>
+            <p>The agent reviews rollout images and question-level scores to find recurring errors and refine both skills.</p>
+          </li>
+          <li>
+            <p class="method-step">Step 2</p>
+            <h3>Skill-Guided Authoring</h3>
+            <p>Using the updated skills, the agent writes a new prompt and turns its requirements into rubric questions for the next RL update.</p>
+          </li>
+          <li>
+            <p class="method-step">Step 3</p>
+            <h3>Skill Maintenance</h3>
+            <p>The harness retains useful lessons and periodically resets active skill revisions to limit accumulated authoring errors.</p>
+          </li>
+        </ol>
+        <figure class="method-figure">
+          <a href="assets/overview.webp" target="_blank" rel="noopener" aria-label="Open full-size SAIL-RL method diagram">
+            <img src="assets/overview.webp" width="2070" height="1075" loading="lazy" alt="SAIL-RL method diagram showing the diffusion RL loop and the agent loop for rollout reflection, skill-guided authoring, and skill maintenance">
+          </a>
+        </figure>
+      </div>
+    </section>
+
+    <section class="shell section results" id="results" aria-labelledby="results-title">
+      <div class="section-heading">
+        <h2 id="results-title">Does agentic supervision improve training?</h2>
+        <p>With agentic supervision, SAIL-RL updates prompts and rubrics from rollout feedback. It pulls ahead of fixed, handcrafted supervision during training and stays ahead through the final checkpoint.</p>
+      </div>
+      <figure class="training-chart" aria-labelledby="chart-title">
+        <div class="chart-heading">
+          <h3 id="chart-title">FLUX.2 training curves</h3>
+          <p>Flow-GRPO with matched rollout budgets</p>
+        </div>
+        <div class="chart-grid">
+          <div class="chart-panel">
+            <h4>GenEval</h4>
+            <canvas data-metric="geneval" role="img" aria-label="GenEval by training step for SAIL-RL and AlphaGRPO"></canvas>
+          </div>
+          <div class="chart-panel">
+            <h4>GenEval2 AM</h4>
+            <canvas data-metric="geneval2" role="img" aria-label="GenEval2 AM by training step for SAIL-RL and AlphaGRPO"></canvas>
+          </div>
+          <div class="chart-panel">
+            <h4>LongText-EN</h4>
+            <canvas data-metric="longtext" role="img" aria-label="LongText-EN by training step for SAIL-RL and AlphaGRPO"></canvas>
+          </div>
+          <div class="chart-panel">
+            <h4>HPSv2.1</h4>
+            <canvas data-metric="hps" role="img" aria-label="HPSv2.1 by training step for SAIL-RL and AlphaGRPO"></canvas>
+          </div>
+        </div>
+        <p class="chart-axis-label">Training step</p>
+        <ul class="chart-legend" aria-label="Training curve legend">
+          <li><span class="series-key" aria-hidden="true"></span>SAIL-RL</li>
+          <li><span class="series-key series-baseline" aria-hidden="true"></span>AlphaGRPO</li>
+        </ul>
+        <figcaption>Trends reconstructed from the checkpoint markers in Figure 1.</figcaption>
+      </figure>
+
+      <section class="main-results" aria-labelledby="main-results-title">
+        <h3 id="main-results-title">Main results</h3>
+        <div class="results-table-scroll" tabindex="0" role="region" aria-labelledby="main-results-title">
+          <table class="results-table" aria-labelledby="main-results-title" aria-describedby="main-results-note">
+            <thead>
+              <tr>
+                <th scope="col">RL Algorithm</th>
+                <th scope="col">Method</th>
+                <th scope="col">GenEval</th>
+                <th scope="col">GenEval2<br>AM</th>
+                <th scope="col">GenEval2<br>GM</th>
+                <th scope="col">CVTG<br>WA</th>
+                <th scope="col">LongText</th>
+                <th scope="col">OneIG</th>
+                <th scope="col">HPSv3</th>
+                <th scope="col">WISE</th>
+                <th scope="col">Average</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="model-heading"><th scope="rowgroup" colspan="11">FLUX.2</th></tr>
+              <tr>
+                <td>—</td><th scope="row">Base (before RL)</th>
+                <td>76.33</td><td>66.41</td><td>22.15</td><td>48.43</td><td>59.60</td><td>49.67</td><td>9.92</td><td>38.10</td><td>46.33</td>
+              </tr>
+              <tr>
+                <td>DiffusionNFT</td><th scope="row">AlphaGRPO</th>
+                <td>89.77</td><td>78.26</td><td>36.10</td><td>41.73</td><td>57.79</td><td>49.71</td><td>10.19</td><td>42.50</td><td>50.76</td>
+              </tr>
+              <tr class="sail-result">
+                <td>DiffusionNFT</td><th scope="row">SAIL-RL</th>
+                <td><strong>89.87</strong></td><td><strong>80.08</strong></td><td><strong>39.92</strong></td><td><strong>59.53</strong></td><td><strong>65.27</strong></td><td><strong>51.43</strong></td><td><strong>11.03</strong></td><td><strong>43.80</strong></td><td><strong>55.12</strong></td>
+              </tr>
+              <tr>
+                <td>Flow-GRPO</td><th scope="row">AlphaGRPO</th>
+                <td>83.43</td><td>72.42</td><td>27.92</td><td>49.77</td><td>62.73</td><td>50.06</td><td>10.82</td><td>40.60</td><td>49.72</td>
+              </tr>
+              <tr class="sail-result">
+                <td>Flow-GRPO</td><th scope="row">SAIL-RL</th>
+                <td><strong>84.90</strong></td><td><strong>73.82</strong></td><td><strong>29.04</strong></td><td><strong>55.81</strong></td><td><strong>62.80</strong></td><td><strong>50.57</strong></td><td><strong>10.93</strong></td><td><strong>42.60</strong></td><td><strong>51.31</strong></td>
+              </tr>
+            </tbody>
+            <tbody>
+              <tr class="model-heading"><th scope="rowgroup" colspan="11">Z-Image</th></tr>
+              <tr>
+                <td>—</td><th scope="row">Base (before RL)</th>
+                <td>68.73</td><td>76.04</td><td>33.99</td><td>63.96</td><td>80.17</td><td>55.01</td><td>9.44</td><td>49.80</td><td>54.64</td>
+              </tr>
+              <tr>
+                <td>DiffusionNFT</td><th scope="row">AlphaGRPO</th>
+                <td>75.06</td><td>80.78</td><td>42.54</td><td>66.33</td><td>82.18</td><td>54.80</td><td><strong>10.44</strong></td><td>50.00</td><td>57.77</td>
+              </tr>
+              <tr class="sail-result">
+                <td>DiffusionNFT</td><th scope="row">SAIL-RL</th>
+                <td><strong>76.67</strong></td><td><strong>84.16</strong></td><td><strong>44.12</strong></td><td><strong>70.93</strong></td><td><strong>85.72</strong></td><td><strong>55.00</strong></td><td>10.10</td><td><strong>51.00</strong></td><td><strong>59.71</strong></td>
+              </tr>
+              <tr>
+                <td>Flow-GRPO</td><th scope="row">AlphaGRPO</th>
+                <td>72.08</td><td>79.64</td><td>39.87</td><td>64.81</td><td>81.98</td><td>54.52</td><td>9.88</td><td>50.00</td><td>56.60</td>
+              </tr>
+              <tr class="sail-result">
+                <td>Flow-GRPO</td><th scope="row">SAIL-RL</th>
+                <td><strong>74.59</strong></td><td><strong>81.72</strong></td><td><strong>41.68</strong></td><td><strong>68.36</strong></td><td><strong>84.39</strong></td><td><strong>54.83</strong></td><td><strong>10.04</strong></td><td><strong>50.80</strong></td><td><strong>58.30</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="results-table-note" id="main-results-note">Average is the unweighted mean of the eight scores. Bold marks the higher score within each model and optimizer pair.</p>
+      </section>
+    </section>
+
+    <section class="shell section comparisons" id="comparisons" aria-labelledby="compare-title">
+      <div class="section-heading">
+        <h2 id="compare-title">Image comparisons</h2>
+      </div>
+
+      <div class="gallery-grid" id="gallery"></div>
+      <template id="comparison-template">
+        <article class="comparison">
+          <header class="comparison-label">
+            <h3></h3>
+          </header>
+          <p class="prompt"></p>
+          <div class="comparison-grid">
+            <figure class="output" data-model="base">
+              <figcaption>FLUX.2 Base</figcaption>
+              <img width="512" height="512" loading="lazy" alt="">
+            </figure>
+            <figure class="output" data-model="alphagrpo">
+              <figcaption>AlphaGRPO</figcaption>
+              <img width="512" height="512" loading="lazy" alt="">
+            </figure>
+            <figure class="output output-ours" data-model="sail">
+              <figcaption>SAIL-RL</figcaption>
+              <img width="512" height="512" loading="lazy" alt="">
+            </figure>
+          </div>
+        </article>
+      </template>
+    </section>
+  </main>
+
+  <footer class="shell footer">
+    <a class="wordmark" href="#top"><span class="wordmark-mark" aria-hidden="true"></span>SAIL-RL</a>
+    <a href="mailto:hcai@nvidia.com">Contact</a>
+  </footer>
+
+</body>
+</html>
