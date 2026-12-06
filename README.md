@@ -27,7 +27,7 @@
   <a href="AnyFlow2.0/"><b>AnyFlow 2.0</b></a><br>
   Unified diffusion distillation framework.<br>
   <sub>Supports data-free bidirectional diffusion distillation and autoregressive video diffusion post-training.</sub><br>
-  <sub><a href="https://arxiv.org/abs/2612.05524">Paper</a> · <a href="https://nvlabs.github.io/AnyFlow/2.0/">Project page</a> · <a href="AnyFlow2.0/">Code</a> · <a href="https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections">Models</a> · <a href="https://huggingface.co/spaces/Enderfga/AnyFlow2">Demo</a> · <a href="https://github.com/NVlabs/AnyFlow/tree/anyflow2-gradio-demo">Gradio source</a> · <a href="https://github.com/NVlabs/AnyFlow/tree/anyflow2-comfyui">ComfyUI</a> · <a href="https://youtu.be/BZtCBaqqO4s">Video</a></sub>
+  <sub><a href="https://arxiv.org/abs/2612.05524">Paper</a> · <a href="https://nvlabs.github.io/AnyFlow/2.0/">Project page</a> · <a href="AnyFlow2.0/">Code</a> · <a href="https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections">Models</a> · <a href="https://huggingface.co/spaces/Enderfga/AnyFlow2">Gradio Demo</a> · <a href="https://github.com/NVlabs/AnyFlow/tree/anyflow2-comfyui">ComfyUI</a> · <a href="https://youtu.be/BZtCBaqqO4s">Video</a></sub>
 </td>
 </tr>
 <tr>
@@ -84,7 +84,7 @@ AnyFlow 2.0 is a unified diffusion distillation framework for text-to-image, tex
 | SolarWM-H3 | Video world modeling | [Models](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections) |
 | SolarRenderer-H3 | Streaming generative rendering | [Models](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections) |
 
-[Paper](https://arxiv.org/abs/2612.05524) · [Code and instructions](AnyFlow2.0/) · [Models](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections) · [Project page](https://nvlabs.github.io/AnyFlow/2.0/) · [Demo](https://huggingface.co/spaces/Enderfga/AnyFlow2) · [Gradio source](https://github.com/NVlabs/AnyFlow/tree/anyflow2-gradio-demo) · [ComfyUI](https://github.com/NVlabs/AnyFlow/tree/anyflow2-comfyui) · [Video](https://youtu.be/BZtCBaqqO4s)
+[Paper](https://arxiv.org/abs/2612.05524) · [Code and instructions](AnyFlow2.0/) · [Models](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections) · [Project page](https://nvlabs.github.io/AnyFlow/2.0/) · [Gradio Demo](https://huggingface.co/spaces/Enderfga/AnyFlow2) · [ComfyUI](https://github.com/NVlabs/AnyFlow/tree/anyflow2-comfyui) · [Video](https://youtu.be/BZtCBaqqO4s)
 
 ## AnyFlow 1.0 — On-Policy Flow Map Distillation
 
