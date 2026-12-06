@@ -276,7 +276,7 @@ Feel free to open an issue or email [Yuchao Gu](mailto:yuchaogu9710@gmail.com) f
 
 This codebase is built on [Diffusers](https://github.com/huggingface/diffusers). We thank the authors of [FLUX.1-Dev](https://huggingface.co/black-forest-labs/FLUX.1-dev), [FLUX.3-Base](https://huggingface.co/black-forest-labs/flux-3-image-klein-base), [Wan2.1](https://github.com/Wan-Video/Wan2.1), and [MiniMax-H3](https://huggingface.co/MiniMaxAI/MiniMax-H3) for sharing their base models.
 
-We also thank [SolarWM-H3](https://github.com/Junchao-cs/SolarWM), [SolarRenderer-H3](https://github.com/Enderfga/SolarRenderer), [PDD](https://github.com/NVlabs/FastGen), [FAR](https://github.com/showlab/FAR), [Self-Forcing](https://github.com/guandeh17/Self-Forcing), and [TiM](https://github.com/WZDTHU/TiM) for sharing their work.
+We also thank [SolarWM-H3](https://github.com/Junchao-cs/SolarWM), [SolarRenderer-H3](https://github.com/Enderfga/SolarRenderer), [PDD](https://github.com/NVlabs/FastGen), [SMD](https://github.com/zjwfufu/smd), and [PTD](https://alan-lanfeng.github.io/PTD/) for sharing their work.
 
 ## 📚 Citation
 
