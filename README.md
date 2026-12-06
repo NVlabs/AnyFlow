@@ -12,8 +12,8 @@
   <a href="https://arxiv.org/abs/2612.05524"><img src="https://img.shields.io/badge/Paper-AnyFlow_2.0-76B900?style=flat-square&amp;labelColor=374151" alt="Paper: AnyFlow 2.0"></a>
   <a href="https://arxiv.org/abs/2605.13724"><img src="https://img.shields.io/badge/Paper-AnyFlow_1.0-A31F34?style=flat-square&amp;labelColor=374151" alt="Paper: AnyFlow 1.0"></a>
   <br>
-  <a href="https://nvlabs.github.io/AnyFlow/2.0/"><img src="https://img.shields.io/badge/Demo-AnyFlow_2.0-76B900?style=flat-square&amp;labelColor=374151" alt="Demo: AnyFlow 2.0"></a>
-  <a href="https://nvlabs.github.io/AnyFlow/"><img src="https://img.shields.io/badge/Demo-AnyFlow_1.0-A31F34?style=flat-square&amp;labelColor=374151" alt="Demo: AnyFlow 1.0"></a>
+  <a href="https://nvlabs.github.io/AnyFlow/2.0/"><img src="https://img.shields.io/badge/Project-AnyFlow_2.0-76B900?style=flat-square&amp;labelColor=374151" alt="Project: AnyFlow 2.0"></a>
+  <a href="https://nvlabs.github.io/AnyFlow/"><img src="https://img.shields.io/badge/Project-AnyFlow_1.0-A31F34?style=flat-square&amp;labelColor=374151" alt="Project: AnyFlow 1.0"></a>
 </p>
 
 ## Projects
@@ -27,7 +27,7 @@
   <a href="AnyFlow2.0/"><b>AnyFlow 2.0</b></a><br>
   Unified diffusion distillation framework.<br>
   <sub>Supports data-free bidirectional diffusion distillation and autoregressive video diffusion post-training.</sub><br>
-  <sub><a href="https://arxiv.org/abs/2612.05524">Paper</a> · <a href="https://nvlabs.github.io/AnyFlow/2.0/">Project page</a> · <a href="AnyFlow2.0/">Code</a> · <a href="https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections">Models</a> · <a href="https://youtu.be/BZtCBaqqO4s">Video</a></sub>
+  <sub><a href="https://arxiv.org/abs/2612.05524">Paper</a> · <a href="https://nvlabs.github.io/AnyFlow/2.0/">Project page</a> · <a href="AnyFlow2.0/">Code</a> · <a href="https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections">Models</a> · <a href="https://huggingface.co/spaces/Enderfga/AnyFlow2">Demo</a> · <a href="https://youtu.be/BZtCBaqqO4s">Video</a></sub>
 </td>
 </tr>
 <tr>
@@ -84,7 +84,7 @@ AnyFlow 2.0 is a unified diffusion distillation framework for text-to-image, tex
 | SolarWM-H3 | Video world modeling | [Models](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections) |
 | SolarRenderer-H3 | Streaming generative rendering | [Models](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections) |
 
-[Paper](https://arxiv.org/abs/2612.05524) · [Code and instructions](AnyFlow2.0/) · [Models](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections) · [Project page](https://nvlabs.github.io/AnyFlow/2.0/) · [Video](https://youtu.be/BZtCBaqqO4s)
+[Paper](https://arxiv.org/abs/2612.05524) · [Code and instructions](AnyFlow2.0/) · [Models](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections) · [Project page](https://nvlabs.github.io/AnyFlow/2.0/) · [Demo](https://huggingface.co/spaces/Enderfga/AnyFlow2) · [Video](https://youtu.be/BZtCBaqqO4s)
 
 ## AnyFlow 1.0 — On-Policy Flow Map Distillation
 
