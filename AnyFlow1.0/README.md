@@ -21,8 +21,8 @@ We introduce **AnyFlow**, the first any-step video diffusion framework built on 
 #### 1️⃣ Create conda environment
 
 ```bash
-conda create -n far python=3.10
-conda activate far
+conda create -n anyflow python=3.10
+conda activate anyflow
 ```
 
 #### 2️⃣ Install PyTorch & dependencies
