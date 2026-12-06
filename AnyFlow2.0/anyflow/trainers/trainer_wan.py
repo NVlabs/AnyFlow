@@ -190,13 +190,6 @@ class WanTrainer(nn.Module, ConfigMixin):
 
         return prompt_embeds
 
-    @torch.no_grad()
-    def extract_latents(self, batch):
-        latents = self.encode_latents(batch['pixel_values'].to(dtype=self.config.dtype), sample=False)
-
-        return_dict = {'latents': latents.contiguous().clone()}
-        return return_dict
-
     def diffusion_loss(self, latents, prompt_embeds):
         latents = latents.float()
         batch_size, num_channels, num_frames, _, _ = latents.shape
