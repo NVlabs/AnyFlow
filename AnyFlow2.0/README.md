@@ -3,6 +3,7 @@
 [![arXiv](https://img.shields.io/badge/arXiv-2612.05524-b31b1b.svg)](https://arxiv.org/abs/2612.05524)
 [![Project Page](https://img.shields.io/badge/Project-Website-orange)](https://nvlabs.github.io/AnyFlow/2.0/)
 [![Gradio Demo](https://img.shields.io/badge/Gradio-Demo-blue?logo=gradio)](https://huggingface.co/spaces/Enderfga/AnyFlow2)
+[![ComfyUI](https://img.shields.io/badge/ComfyUI-Node-8A2BE2)](https://github.com/NVlabs/AnyFlow/tree/anyflow2-comfyui)
 [![HuggingFace](https://img.shields.io/badge/🤗%20HuggingFace-Models-yellow)](https://huggingface.co/dc-ai/AnyFlow2-LoRA-Collections)
 
 ## 📖 Overview
@@ -44,8 +45,6 @@ pre-commit install
 ## 🎮 Run Demo
 
 Try the [online demo on Hugging Face Spaces](https://huggingface.co/spaces/Enderfga/AnyFlow2), or run it locally with the instructions below.
-
-Source code: [Gradio demo](https://github.com/NVlabs/AnyFlow/tree/anyflow2-gradio-demo) · [ComfyUI](https://github.com/NVlabs/AnyFlow/tree/anyflow2-comfyui)
 
 ### 📥 Download base models
 
