@@ -1,0 +1,29 @@
+[
+  {
+    "source_index": 3,
+    "title": "Golden Retriever",
+    "tag": "Live action",
+    "scene": "[Shot 1] Live-action backyard in bright sunlight. A golden retriever runs energetically back and forth across grass in front of a wooden fence and several trees. A low medium-wide camera gently pans with its movement. The dog briefly stops, looks toward the lens with its tongue out and tail wagging, then resumes playing. Panting, light paw contacts, and occasional collar jingles follow its movements, with birds and distant neighborhood sounds behind the cheerful action.",
+    "soundscape": "The soundscape is bright and playful, featuring a dog panting, light paw impacts on grass, occasional collar jingles, and faint backyard ambience such as birds and distant neighborhood sounds.",
+    "music": "N/A",
+    "output": "examples/outputs/t2va_00.mp4"
+  },
+  {
+    "source_index": 8,
+    "title": "Jeep Chase",
+    "tag": "Game",
+    "scene": "[Shot 1] Third-person game footage in a detailed tropical city. A rugged jeep with a rear-mounted spare tire accelerates along streets and steers around obstacles between varied buildings, signs, and dense foliage. Dents and a cracked windshield become visible during the maneuvers. The camera follows from behind at a consistent distance, keeping the jeep centered and smoothly adjusting its angle through turns without abrupt repositioning. Engine revs rise with acceleration; skids, impacts, and damaged bodywork rattles coincide with its urgent maneuvers. Tropical city ambience continues underneath as the route opens ahead.",
+    "soundscape": "The soundscape resembles action gameplay audio, with a revving engine, tire skids, impacts against obstacles, rattling vehicle damage, and layered tropical city ambience.",
+    "music": "A tense electronic action underscore plays beneath the vehicle sounds, reinforcing the game-like urgency.",
+    "output": "examples/outputs/t2va_03.mp4"
+  },
+  {
+    "source_index": 30,
+    "title": "Koala at the Piano",
+    "tag": "Fantasy",
+    "scene": "[Shot 1] A serene fantasy scene shows a soft gray koala with large round ears sitting upright at a grand piano in a dense eucalyptus forest. A medium close-up slowly arcs beside the bench, holding its focused face and paws delicately pressing the keys. Gentle piano notes follow the visible movements. Dappled sunlight falls through tall trees onto green moss beneath the instrument, accompanied by leaf rustles, distant birds, and quiet bench and key-action sounds.",
+    "soundscape": "The soundscape centers on gentle grand piano notes played by the koala, mixed with forest ambience, soft leaf movement, distant birds, and quiet bench or key action sounds.",
+    "music": "N/A",
+    "output": "examples/outputs/t2va_10.mp4"
+  }
+]

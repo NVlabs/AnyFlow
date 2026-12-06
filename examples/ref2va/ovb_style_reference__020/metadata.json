@@ -1,0 +1,9 @@
+{
+  "references": [
+    {
+      "label": "<Picture 1>",
+      "path": "references/image_01.png"
+    }
+  ],
+  "ground_truth": null
+}
