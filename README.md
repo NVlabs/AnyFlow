@@ -22,7 +22,7 @@ diffusion model into a four-step generator. This Space runs the two released H3 
 - **Reference → Video + Audio** — hand it reference images and a motion clip, get a video that follows them.
 
 Both run at **4 NFEs**, 124 frames, 24 fps, seed 1 by default, following the official
-`AnyFlow2.0/demo.py` recipe. The 12 examples per mode were rendered with the released LoRAs and are
+`AnyFlow2.0/demo.py` recipe. The curated examples per mode were rendered with the released LoRAs and are
 shown as-is; editing a prompt and pressing Generate runs inference live.
 
 **Architecture.** The 62 GiB Qwen3-VL text conditioner runs in a separate Space

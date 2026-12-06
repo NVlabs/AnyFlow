@@ -157,6 +157,23 @@ if not MOCK:
     def _conditioner():
         return Client(CONDITIONER_SPACE)
 
+    def _pad_extreme_image(path: str) -> str:
+        """Pad images with aspect ratio > 4:1 into MiniMax-H3's supported range before remote or local encoding."""
+        with Image.open(path) as image:
+            image = image.convert("RGB")
+        width, height = image.size
+        if max(width, height) <= 4 * min(width, height):
+            return path
+        pixels = np.asarray(image)
+        edge = np.concatenate([pixels[0], pixels[-1], pixels[:, 0], pixels[:, -1]])
+        color = tuple(int(c) for c in np.median(edge, axis=0))
+        size = (max(width, int(np.ceil(height / 4))), max(height, int(np.ceil(width / 4))))
+        canvas = Image.new("RGB", size, color)
+        canvas.paste(image, ((size[0] - width) // 2, (size[1] - height) // 2))
+        padded = str(pathlib.Path(tempfile.mkdtemp(prefix="af2_pad_")) / "padded.png")
+        canvas.save(padded)
+        return padded
+
     def _encode_remote(mode: str, prompt: str, image_paths: list[str], ref_video: str | None) -> str:
         if mode == "t2va":
             wire_path, _plan = _conditioner().predict(
@@ -169,8 +186,9 @@ if not MOCK:
                 api_name="/encode",
             )
             return str(wire_path)
-        media = [handle_file(p) for p in image_paths]
-        kinds = ["image"] * len(image_paths)
+        padded_images = [_pad_extreme_image(p) for p in image_paths]
+        media = [handle_file(p) for p in padded_images]
+        kinds = ["image"] * len(padded_images)
         if ref_video:
             media.append(handle_file(ref_video))
             kinds.append("video")
@@ -209,7 +227,36 @@ if not MOCK:
                 frames.append(frame.to_image().convert("RGB"))
         return MiniMaxH3VideoReference(frames=frames, fps=fps)
 
-    def _run_staged_gpu(mode: str, prompt_file: str, image_paths: list[str], ref_video: str | None, seed: int) -> str:
+    def _make_faststart(raw_path: str, out_path: str) -> str:
+        """Relocate the MP4 moov atom to byte 0 so browsers read duration & frame 0 immediately (no NaN:NaN)."""
+        try:
+            import imageio_ffmpeg
+
+            subprocess.run(
+                [
+                    imageio_ffmpeg.get_ffmpeg_exe(),
+                    "-y",
+                    "-v",
+                    "error",
+                    "-i",
+                    raw_path,
+                    "-c",
+                    "copy",
+                    "-movflags",
+                    "+faststart",
+                    out_path,
+                ],
+                check=True,
+            )
+            if os.path.exists(out_path) and os.path.getsize(out_path) > 0:
+                os.remove(raw_path)
+                return out_path
+        except Exception as err:
+            print(f"[warn] faststart remux failed ({err}); serving raw MP4", flush=True)
+        os.replace(raw_path, out_path)
+        return out_path
+
+    def _run_staged_gpu(mode: str, prompt_file: str, image_paths: list[str], ref_video: str | None, seed: int):
         pipe = pipelines[mode]
         pipe.pipeline._forced_device = torch.device("cuda")
         if not hasattr(type(pipe.pipeline), "_orig_exec_device"):
@@ -253,35 +300,120 @@ if not MOCK:
         pipe_audio_vae = pipe.pipeline.audio_vae
 
         tr_on_cuda = False
+        vae_enc_on_cuda = False
+        vae_dec_on_cuda = False
+        t_gpu_enter = time.monotonic()
+        load_gpu_s = 0.0
+        sampling_s = 0.0
+        step_times: list[float] = []
+        t_decode_start = None
+
+        def _walk_denoise(blk):
+            nonlocal state, tr_on_cuda, load_gpu_s, sampling_s
+            if hasattr(blk, "_run_step"):
+                if not tr_on_cuda:
+                    yield {
+                        "phase": "load",
+                        "frac": 0.18,
+                        "sub": "33B CPU → GPU…",
+                        "desc": "[ZeroGPU overhead · not sampling] Loading 33B transformer CPU → GPU (66 GB)…",
+                    }
+                    tr.to("cuda")
+                    torch.cuda.synchronize()
+                    tr_on_cuda = True
+                load_gpu_s = time.monotonic() - t_gpu_enter
+                block_state = blk.get_block_state(state)
+                video_nodes = torch.cat([block_state.timesteps, block_state.timesteps.new_tensor([1.0])])
+                audio_nodes = torch.cat(
+                    [block_state.audio_timesteps, block_state.audio_timesteps.new_tensor([1.0])]
+                )
+                total = int(block_state.timesteps.shape[0])
+                t_sample_start = time.monotonic()
+                for step_i in range(total):
+                    prev_note = f" (step {step_i}: {step_times[-1]:.1f}s)" if step_times else ""
+                    yield {
+                        "phase": "sample",
+                        "frac": 0.25 + 0.15 * step_i,
+                        "step": step_i + 1,
+                        "total_steps": total,
+                        "step_times": list(step_times),
+                        "desc": f"★ 4-Step Flow-Map Sampling · Step {step_i + 1} / {total}{prev_note}",
+                    }
+                    t_st = time.monotonic()
+                    pipe.pipeline, block_state = blk._run_step(
+                        pipe.pipeline,
+                        block_state,
+                        step_i,
+                        video_nodes[step_i],
+                        video_nodes[step_i + 1],
+                        audio_nodes[step_i],
+                        audio_nodes[step_i + 1],
+                    )
+                    torch.cuda.synchronize()
+                    step_times.append(time.monotonic() - t_st)
+                sampling_s = time.monotonic() - t_sample_start
+                blk.set_block_state(state, block_state)
+                return
+            if hasattr(blk, "select_block") and getattr(blk, "block_trigger_inputs", None) is not None:
+                triggers = {name: state.get(name) for name in blk.block_trigger_inputs if name is not None}
+                selected = blk.select_block(**triggers) or getattr(blk, "default_block_name", None)
+                if selected is not None:
+                    yield from _walk_denoise(blk.sub_blocks[selected])
+                return
+            if getattr(blk, "sub_blocks", None):
+                for sub_blk in blk.sub_blocks.values():
+                    yield from _walk_denoise(sub_blk)
+                return
+            pipe.pipeline, state = blk(pipe.pipeline, state)
+
         try:
             with torch.no_grad():
                 for block_name, block in pipe.pipeline._blocks.sub_blocks.items():
-                    if block_name == "text_encoder":
+                    if block_name == "text_encoder" or block_name.startswith("text_encoder."):
                         continue
+                    is_vae_enc = block_name == "vae_encoder" or block_name.startswith("vae_encoder.")
                     is_denoise = block_name == "denoise" or block_name.startswith("denoise.")
                     is_decode = block_name == "decode" or block_name.startswith("decode.")
-                    if block_name == "vae_encoder" or block_name.startswith("vae_encoder."):
-                        if references is not None:
+                    if is_vae_enc:
+                        if references is not None and not vae_enc_on_cuda:
+                            yield {
+                                "phase": "load",
+                                "frac": 0.14,
+                                "sub": "Ref VAE encode…",
+                                "desc": "[ZeroGPU overhead · not sampling] Encoding reference media (VAE)…",
+                            }
                             pipe_vae.to("cuda")
+                            vae_enc_on_cuda = True
                         pipe.pipeline, state = block(pipe.pipeline, state)
-                        pipe_vae.to("cpu")
-                        torch.cuda.empty_cache()
                     elif is_denoise:
-                        if not tr_on_cuda:
-                            tr.to("cuda")
-                            tr_on_cuda = True
-                        pipe.pipeline, state = block(pipe.pipeline, state)
-                    elif is_decode:
-                        if tr_on_cuda:
-                            tr.to("cpu")
-                            tr_on_cuda = False
+                        if vae_enc_on_cuda:
+                            pipe_vae.to("cpu")
+                            vae_enc_on_cuda = False
                             torch.cuda.empty_cache()
-                        pipe_vae.to("cuda")
-                        pipe_audio_vae.to("cuda")
+                        yield from _walk_denoise(block)
+                    elif is_decode:
+                        if vae_enc_on_cuda:
+                            pipe_vae.to("cpu")
+                            vae_enc_on_cuda = False
+                        if not vae_dec_on_cuda:
+                            t_decode_start = time.monotonic()
+                            done_note = f"4-step sampling done in {sampling_s:.1f}s · " if sampling_s > 0 else ""
+                            yield {
+                                "phase": "decode",
+                                "frac": 0.86,
+                                "sampling_s": sampling_s,
+                                "step_times": list(step_times),
+                                "sub": "Video & audio VAE…",
+                                "desc": f"[Post-process · not sampling] {done_note}Decoding video & audio (VAE)…",
+                            }
+                            if tr_on_cuda:
+                                tr.to("cpu")
+                                tr_on_cuda = False
+                                torch.cuda.empty_cache()
+                            pipe_vae.to("cuda")
+                            pipe_audio_vae.to("cuda")
+                            vae_dec_on_cuda = True
                         pipe.pipeline, state = block(pipe.pipeline, state)
-                        pipe_vae.to("cpu")
-                        pipe_audio_vae.to("cpu")
-                        torch.cuda.empty_cache()
                     else:
                         pipe.pipeline, state = block(pipe.pipeline, state)
         finally:
@@ -291,17 +423,39 @@ if not MOCK:
             pipe_audio_vae.to("cpu")
             torch.cuda.empty_cache()
 
-        out = str(pathlib.Path(tempfile.mkdtemp(prefix="af2_")) / f"anyflow2_{mode}_{seed}_{int(time.time())}.mp4")
+        if t_decode_start is None:
+            t_decode_start = time.monotonic()
+        yield {
+            "phase": "decode",
+            "frac": 0.95,
+            "sampling_s": sampling_s,
+            "step_times": list(step_times),
+            "sub": "Faststart MP4…",
+            "desc": "[Post-process · not sampling] Packaging faststart MP4…",
+        }
+        out_dir = pathlib.Path(tempfile.mkdtemp(prefix="af2_"))
+        raw_out = str(out_dir / f"raw_{mode}_{seed}_{int(time.time())}.mp4")
+        out = str(out_dir / f"anyflow2_{mode}_{seed}_{int(time.time())}.mp4")
         encode_video(
             state.get("videos")[0],
             fps=FPS,
-            output_path=out,
+            output_path=raw_out,
             audio=state.get("audio")[0],
             audio_sample_rate=state.get("sampling_rate"),
         )
-        if not os.path.exists(out) or os.path.getsize(out) == 0:
-            raise RuntimeError(f"encode_video produced an empty file: {out}")
-        return out
+        if not os.path.exists(raw_out) or os.path.getsize(raw_out) == 0:
+            raise RuntimeError(f"encode_video produced an empty file: {raw_out}")
+        out = _make_faststart(raw_out, out)
+        decode_s = time.monotonic() - t_decode_start
+        yield {
+            "phase": "done",
+            "frac": 1.0,
+            "out": out,
+            "gpu_load_s": load_gpu_s,
+            "sampling_s": sampling_s,
+            "step_times": list(step_times),
+            "decode_s": decode_s,
+        }
 
     _gpu_t2va = spaces.GPU(duration=GPU_DURATION_T2VA, size=GPU_SIZE)(_run_staged_gpu)
     _gpu_ref2va = spaces.GPU(duration=GPU_DURATION_REF2VA, size=GPU_SIZE)(_run_staged_gpu)
@@ -319,26 +473,294 @@ def build_t2va_prompt(scene: str, soundscape: str, music: str) -> str:
     )
 
 
-def _mock(progress) -> str:
-    for i in range(NUM_STEPS):
-        progress((i + 1, NUM_STEPS + 1), desc=f"Flow-map step {i + 1} / {NUM_STEPS}")
-        time.sleep(0.6)
-    progress((NUM_STEPS + 1, NUM_STEPS + 1), desc="Decoding video and audio")
+def pipeline_status_html(
+    active: str,
+    *,
+    prompt_s: float | None = None,
+    load_s: float | None = None,
+    sampling_s: float | None = None,
+    decode_s: float | None = None,
+    total_s: float | None = None,
+    phase_elapsed: float = 0.0,
+    load_sub: str = "33B CPU → GPU",
+    decode_sub: str = "VAE + faststart",
+    step: int = 0,
+    total_steps: int = NUM_STEPS,
+    step_times: list[float] | None = None,
+    seed: int | None = None,
+) -> str:
+    """Render the 4-stage pipeline card that separates non-sampling overhead from the 4 flow-map steps."""
+    step_times = step_times or []
+    order = {"prompt": 0, "load": 1, "sample": 2, "decode": 3, "done": 4}
+    cur_idx = order.get(active, 0)
+
+    def _state_cls(idx: int) -> str:
+        if cur_idx > idx:
+            return "is-done"
+        if cur_idx == idx:
+            return "is-active"
+        return "is-wait"
+
+    def _time_html(idx: int, val: float | None) -> str:
+        if cur_idx > idx and val is not None:
+            return f"✓ {val:.1f}s"
+        if cur_idx == idx:
+            return (
+                f'<span class="af-pulse-dot"></span>'
+                f'<span class="af-live-t" data-phase="{active}" data-elapsed="{phase_elapsed:.2f}">{phase_elapsed:.1f}s</span>'
+            )
+        return "Waiting"
+
+    # Build the 4 discrete step pips for Stage 3
+    pips = []
+    for k in range(1, total_steps + 1):
+        if cur_idx > 2 or (cur_idx == 2 and k < step):
+            pips.append('<span class="af-pip is-done"></span>')
+        elif cur_idx == 2 and k == step:
+            pips.append('<span class="af-pip is-active"></span>')
+        else:
+            pips.append('<span class="af-pip"></span>')
+    pips_html = f'<div class="af-pips" aria-hidden="true">{"".join(pips)}</div>'
+
+    if cur_idx > 2 and sampling_s is not None:
+        per = sampling_s / max(1, len(step_times) or total_steps)
+        sample_time = f"✓ {sampling_s:.1f}s ({per:.1f}s/st)"
+    elif cur_idx == 2:
+        sample_time = (
+            f'<span class="af-pulse-dot"></span>Step {step}/{total_steps} · '
+            f'<span class="af-live-t" data-phase="{active}" data-elapsed="{phase_elapsed:.2f}">{phase_elapsed:.1f}s</span>'
+        )
+    else:
+        sample_time = "Waiting (4 NFEs)"
+
+    # Top banner: unmistakable badge separating infra/setup/post from actual 4-step sampling
+    pipe_cls = "af-pipe"
+    if active == "prompt":
+        badge = '<span class="af-phase-badge is-infra">Setup · Not Sampling</span>'
+        msg = "Remote Qwen3-VL prompt encoding…"
+        meta = f'phase <span class="af-live-t" data-phase="{active}" data-elapsed="{phase_elapsed:.2f}">{phase_elapsed:.1f}s</span>'
+    elif active == "load":
+        badge = '<span class="af-phase-badge is-infra">ZeroGPU Overhead · Not Sampling</span>'
+        msg = html.escape(load_sub)
+        meta = f'phase <span class="af-live-t" data-phase="{active}" data-elapsed="{phase_elapsed:.2f}">{phase_elapsed:.1f}s</span>'
+    elif active == "sample":
+        pipe_cls = "af-pipe is-sample"
+        badge = '<span class="af-phase-badge is-sample">★ 4-Step Sampling</span>'
+        last_st = f" · prev {step_times[-1]:.1f}s" if step_times else ""
+        msg = f"Step {step} / {total_steps}{last_st}"
+        meta = f'sampling <span class="af-live-t" data-phase="{active}" data-elapsed="{phase_elapsed:.2f}">{phase_elapsed:.1f}s</span>'
+    elif active == "decode":
+        badge = '<span class="af-phase-badge is-infra">Post-Process · Not Sampling</span>'
+        done_note = f"4-step done in {sampling_s:.1f}s · " if sampling_s is not None else ""
+        msg = f"{done_note}{html.escape(decode_sub)}"
+        meta = f'phase <span class="af-live-t" data-phase="{active}" data-elapsed="{phase_elapsed:.2f}">{phase_elapsed:.1f}s</span>'
+    else:
+        pipe_cls = "af-pipe is-done"
+        badge = '<span class="af-phase-badge is-done">✓ Done</span>'
+        if sampling_s is not None and sampling_s > 0:
+            per = sampling_s / max(1, len(step_times) or total_steps)
+            msg = f"4-step sampling: {sampling_s:.1f} s ({per:.1f} s/step)"
+        else:
+            msg = f"Generated in {(total_s or 0.0):.1f} s"
+        tot_part = f"total {total_s:.1f}s · " if total_s is not None else ""
+        seed_part = f"seed {seed}" if seed is not None else f"{NUM_STEPS} NFEs"
+        meta = html.escape(f"{tot_part}{seed_part}")
+
+    return (
+        f'<div class="{pipe_cls}">'
+        f'  <div class="af-pipe-head">{badge}<span class="af-pipe-msg">{msg}</span><span class="af-pipe-meta">{meta}</span></div>'
+        f'  <div class="af-stages">'
+        f'    <div class="af-stg {_state_cls(0)}">'
+        f'      <div class="af-stg-top"><span class="af-stg-name">1 · Prompt</span></div>'
+        f'      <div class="af-stg-sub">Qwen3-VL API</div>'
+        f'      <div class="af-stg-time">{_time_html(0, prompt_s)}</div>'
+        f'    </div>'
+        f'    <div class="af-stg {_state_cls(1)}">'
+        f'      <div class="af-stg-top"><span class="af-stg-name">2 · GPU Load</span></div>'
+        f'      <div class="af-stg-sub">{html.escape(load_sub)}</div>'
+        f'      <div class="af-stg-time">{_time_html(1, load_s)}</div>'
+        f'    </div>'
+        f'    <div class="af-stg is-sampling {_state_cls(2)}">'
+        f'      <div class="af-stg-top"><span class="af-stg-name">★ 3 · 4-Step</span><span class="af-stg-tag">{total_steps} NFEs</span></div>'
+        f'      {pips_html}'
+        f'      <div class="af-stg-time">{sample_time}</div>'
+        f'    </div>'
+        f'    <div class="af-stg {_state_cls(3)}">'
+        f'      <div class="af-stg-top"><span class="af-stg-name">4 · Decode</span></div>'
+        f'      <div class="af-stg-sub">{html.escape(decode_sub)}</div>'
+        f'      <div class="af-stg-time">{_time_html(3, decode_s)}</div>'
+        f'    </div>'
+        f'  </div>'
+        f'</div>'
+    )
+
+
+def _mock_stream(mode: str, seed: int, progress):
+    t_total = time.monotonic()
+    t0 = time.monotonic()
+    yield gr.skip(), gr.skip(), pipeline_status_html("prompt", phase_elapsed=0.0)
+    progress(0.05, desc="[Setup · not sampling] Encoding prompt (remote Qwen3-VL)…")
+    time.sleep(0.7)
+    prompt_s = time.monotonic() - t0
+
+    t1 = time.monotonic()
+    yield gr.skip(), gr.skip(), pipeline_status_html(
+        "load", prompt_s=prompt_s, load_sub="Acquiring H200…", phase_elapsed=0.0
+    )
+    progress(0.14, desc="[ZeroGPU overhead · not sampling] Acquiring H200 worker…")
+    time.sleep(0.5)
+    yield gr.skip(), gr.skip(), pipeline_status_html(
+        "load", prompt_s=prompt_s, load_sub="33B CPU → GPU", phase_elapsed=time.monotonic() - t1
+    )
+    progress(0.19, desc="[ZeroGPU overhead · not sampling] Loading 33B transformer CPU → GPU (66 GB)…")
+    time.sleep(0.7)
+    load_s = time.monotonic() - t1
+
+    t2 = time.monotonic()
+    step_times = []
+    for step_i in range(1, NUM_STEPS + 1):
+        prev_note = f" (step {step_i - 1}: {step_times[-1]:.1f}s)" if step_times else ""
+        yield gr.skip(), gr.skip(), pipeline_status_html(
+            "sample",
+            prompt_s=prompt_s,
+            load_s=load_s,
+            load_sub="33B CPU → GPU",
+            step=step_i,
+            step_times=list(step_times),
+            phase_elapsed=time.monotonic() - t2,
+        )
+        progress(0.25 + 0.15 * (step_i - 1), desc=f"★ 4-Step Flow-Map Sampling · Step {step_i} / {NUM_STEPS}{prev_note}")
+        t_st = time.monotonic()
+        time.sleep(0.5)
+        step_times.append(time.monotonic() - t_st)
+    sampling_s = time.monotonic() - t2
+
+    t3 = time.monotonic()
+    yield gr.skip(), gr.skip(), pipeline_status_html(
+        "decode",
+        prompt_s=prompt_s,
+        load_s=load_s,
+        sampling_s=sampling_s,
+        step_times=step_times,
+        decode_sub="VAE + MP4",
+        phase_elapsed=0.0,
+    )
+    progress(0.86, desc=f"[Post-process · not sampling] 4-step sampling done in {sampling_s:.1f}s · Decoding VAE…")
     time.sleep(0.6)
-    return str(ROOT / "examples" / "outputs" / "t2va_00.mp4")
+    decode_s = time.monotonic() - t3
+    total_s = time.monotonic() - t_total
+    out = str(ROOT / "examples" / "outputs" / ("t2va_00.mp4" if mode == "t2va" else "ref2va_06.mp4"))
+    yield out, seed, pipeline_status_html(
+        "done",
+        prompt_s=prompt_s,
+        load_s=load_s,
+        sampling_s=sampling_s,
+        decode_s=decode_s,
+        total_s=total_s,
+        step_times=step_times,
+        seed=seed,
+    )
 
 
-def _render(mode: str, prompt: str, image_paths: list[str], ref_video: str | None, seed: int, progress) -> str:
+def _render_stream(mode: str, prompt: str, image_paths: list[str], ref_video: str | None, seed: int, progress):
     if MOCK:
-        return _mock(progress)
-    progress((0, NUM_STEPS + 1), desc="Encoding prompt via remote Qwen3-VL conditioner")
+        yield from _mock_stream(mode, seed, progress)
+        return
+
+    t_total = time.monotonic()
+    t_prompt = time.monotonic()
+    yield gr.skip(), gr.skip(), pipeline_status_html("prompt", phase_elapsed=0.0)
+    progress(0.05, desc="[Setup · not sampling] Encoding prompt (remote Qwen3-VL)…")
     try:
         prompt_file = _encode_remote(mode, prompt, image_paths, ref_video)
     except Exception as error:
         raise gr.Error(f"Remote conditioner ({CONDITIONER_SPACE}) failed: {type(error).__name__}: {error}")
-    progress((1, NUM_STEPS + 1), desc="Running 4-step flow-map sampling & decoding")
+    prompt_s = time.monotonic() - t_prompt
+
+    t_load = time.monotonic()
+    load_s: float | None = None
+    t_sample: float | None = None
+    sampling_s: float | None = None
+    t_decode: float | None = None
+    step_times: list[float] = []
+    load_sub = "Acquiring H200…"
+
+    yield gr.skip(), gr.skip(), pipeline_status_html(
+        "load", prompt_s=prompt_s, load_sub=load_sub, phase_elapsed=0.0
+    )
+    progress(0.11, desc="[ZeroGPU overhead · not sampling] Acquiring H200 worker…")
+
     gpu_fn = _gpu_t2va if mode == "t2va" else _gpu_ref2va
-    return gpu_fn(mode, prompt_file, image_paths, ref_video, seed)
+    out = None
+    final_decode_s = 0.0
+    for ev in gpu_fn(mode, prompt_file, image_paths, ref_video, seed):
+        phase = ev["phase"]
+        if phase == "load":
+            load_sub = ev.get("sub", load_sub)
+            yield gr.skip(), gr.skip(), pipeline_status_html(
+                "load",
+                prompt_s=prompt_s,
+                load_sub=load_sub,
+                phase_elapsed=time.monotonic() - t_load,
+            )
+            progress(ev["frac"], desc=ev["desc"])
+        elif phase == "sample":
+            if load_s is None:
+                load_s = time.monotonic() - t_load
+            if t_sample is None:
+                t_sample = time.monotonic()
+            step_times = ev.get("step_times", step_times)
+            yield gr.skip(), gr.skip(), pipeline_status_html(
+                "sample",
+                prompt_s=prompt_s,
+                load_s=load_s,
+                load_sub="33B CPU → GPU",
+                step=ev.get("step", 1),
+                total_steps=ev.get("total_steps", NUM_STEPS),
+                step_times=step_times,
+                phase_elapsed=time.monotonic() - t_sample,
+            )
+            progress(ev["frac"], desc=ev["desc"])
+        elif phase == "decode":
+            if load_s is None:
+                load_s = time.monotonic() - t_load
+            if sampling_s is None:
+                sampling_s = ev.get("sampling_s") or (time.monotonic() - t_sample if t_sample is not None else 0.0)
+            if t_decode is None:
+                t_decode = time.monotonic()
+            step_times = ev.get("step_times", step_times)
+            yield gr.skip(), gr.skip(), pipeline_status_html(
+                "decode",
+                prompt_s=prompt_s,
+                load_s=load_s,
+                sampling_s=sampling_s,
+                step_times=step_times,
+                decode_sub=ev.get("sub", "VAE + MP4"),
+                phase_elapsed=time.monotonic() - t_decode,
+            )
+            progress(ev["frac"], desc=ev["desc"])
+        elif phase == "done":
+            out = ev.get("out")
+            if load_s is None:
+                load_s = ev.get("gpu_load_s", 0.0)
+            sampling_s = ev.get("sampling_s", sampling_s or 0.0)
+            step_times = ev.get("step_times", step_times)
+            final_decode_s = ev.get("decode_s", time.monotonic() - t_decode if t_decode is not None else 0.0)
+
+    if not out:
+        raise gr.Error("GPU worker exited without returning a video.")
+
+    total_s = time.monotonic() - t_total
+    yield out, seed, pipeline_status_html(
+        "done",
+        prompt_s=prompt_s,
+        load_s=load_s,
+        sampling_s=sampling_s,
+        decode_s=final_decode_s,
+        total_s=total_s,
+        step_times=step_times,
+        seed=seed,
+    )
 
 
 def _seed(seed, randomize) -> int:
@@ -349,9 +771,7 @@ def generate_t2va(scene, soundscape, music, seed, randomize, progress=gr.Progres
     if not scene or not scene.strip():
         raise gr.Error("Describe the scene first, or pick an example below.")
     seed = _seed(seed, randomize)
-    start = time.time()
-    path = _render("t2va", build_t2va_prompt(scene, soundscape, music), [], None, seed, progress)
-    return path, seed, status_html(f"Generated in {time.time() - start:.1f} s", f"seed {seed} · {NUM_STEPS} NFEs", done=True)
+    yield from _render_stream("t2va", build_t2va_prompt(scene, soundscape, music), [], None, seed, progress)
 
 
 def _gallery_paths(gallery) -> list[str]:
@@ -371,9 +791,7 @@ def generate_ref2va(caption, gallery, ref_video, seed, randomize, progress=gr.Pr
     if len(images) > MAX_REF_IMAGES:
         raise gr.Error(f"Use at most {MAX_REF_IMAGES} reference images.")
     seed = _seed(seed, randomize)
-    start = time.time()
-    path = _render("ref2va", caption.strip(), images, ref_video, seed, progress)
-    return path, seed, status_html(f"Generated in {time.time() - start:.1f} s", f"seed {seed} · {NUM_STEPS} NFEs", done=True)
+    yield from _render_stream("ref2va", caption.strip(), images, ref_video, seed, progress)
 
 # ----------------------------------------------------------------------------------------------------------------------
 # Interface
@@ -539,11 +957,29 @@ HEAD = """
     const studio = document.getElementById(`af-studio-${card.dataset.mode}`);
     if (studio) studio.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+  setInterval(() => {
+    const now = performance.now();
+    document.querySelectorAll('.af-live-t[data-elapsed]').forEach((el) => {
+      const ph = el.dataset.phase || '';
+      if (el._t0 === undefined || el._phase !== ph) {
+        el._phase = ph;
+        el._t0 = now - parseFloat(el.dataset.elapsed || '0') * 1000;
+      }
+      el.textContent = Math.max(0, (now - el._t0) / 1000).toFixed(1) + 's';
+    });
+  }, 200);
   document.addEventListener('click', (event) => {
     const card = event.target.closest('.af-card');
     if (card) pick(card);
     if (event.target.closest('.af-run')) {
+      const studio = event.target.closest('.af-studio');
+      const ta = studio && studio.querySelector('textarea');
+      if (ta && !ta.value.trim()) return;
       document.querySelectorAll('.af-video video').forEach((v) => { try { v.pause(); } catch {} });
+      const st = studio && studio.querySelector('.af-status, .af-pipe');
+      if (st) {
+        st.outerHTML = '<div class="af-pipe"><div class="af-pipe-head"><span class="af-phase-badge is-infra">Setup · Not Sampling</span><span class="af-pipe-msg">Submitting request…</span><span class="af-pipe-meta">phase <span class="af-live-t" data-phase="prompt" data-elapsed="0">0.0s</span></span></div></div>';
+      }
     }
     const copyBtn = event.target.closest('#af-copy-bib');
     if (copyBtn) {
