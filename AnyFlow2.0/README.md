@@ -15,6 +15,10 @@ We introduce **AnyFlow 2.0**, a large-scale diffusion distillation framework for
 - ⚡ **Rich Details and Stable Structures in Few Steps**: Preserves fine visual details and stable structures with few-step sampling.
 - 🎬 **Diversity without Compromising Quality**: Improves sample diversity while maintaining generation quality.
 
+## 📰 News
+
+- We release the [Gradio demo](https://huggingface.co/spaces/Enderfga/AnyFlow2) ([source code](https://github.com/NVlabs/AnyFlow/tree/anyflow2-gradio-demo)) and [ComfyUI node](https://github.com/NVlabs/AnyFlow/tree/anyflow2-comfyui) for AnyFlow 2.0.
+
 ## 🛠️ Setup Environment
 
 ### 1️⃣ Create conda environment
@@ -40,6 +44,8 @@ pre-commit install
 ## 🎮 Run Demo
 
 Try the [online demo on Hugging Face Spaces](https://huggingface.co/spaces/Enderfga/AnyFlow2), or run it locally with the instructions below.
+
+Source code: [Gradio demo](https://github.com/NVlabs/AnyFlow/tree/anyflow2-gradio-demo) · [ComfyUI](https://github.com/NVlabs/AnyFlow/tree/anyflow2-comfyui)
 
 ### 📥 Download base models
 
