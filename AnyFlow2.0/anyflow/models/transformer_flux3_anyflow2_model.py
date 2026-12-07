@@ -19,7 +19,7 @@ import torch
 from diffusers import Flux3Transformer2DModel
 from diffusers.models.modeling_outputs import Transformer2DModelOutput
 
-from anyflow.models.transformer_flux1_anyflow2_model import anyflow2CurvatureHead
+from anyflow.models.transformer_flux1_anyflow2_model import Anyflow2CurvatureHead
 from anyflow.utils.registry import MODEL_REGISTRY
 
 
@@ -27,7 +27,7 @@ from anyflow.utils.registry import MODEL_REGISTRY
 class Flux3AnyFlow2Transformer2DModel(Flux3Transformer2DModel):
 
     def setup_continuous_basis_model(self, num_horizon_basis=64, shift=6.93):
-        self.proj_out = anyflow2CurvatureHead(self.proj_out, num_horizon_basis, shift)
+        self.proj_out = Anyflow2CurvatureHead(self.proj_out, num_horizon_basis, shift)
 
     def forward(self, hidden_states, timestep, encoder_hidden_states, r_timestep=None, query_timesteps=None, query_r_timesteps=None, return_dict=True):
         batch, channels, height, width = hidden_states.shape
@@ -49,7 +49,7 @@ class Flux3AnyFlow2Transformer2DModel(Flux3Transformer2DModel):
                                            txt_ids=text_ids,
                                            return_dict=False)[0])
         output = torch.cat(outputs)
-        if isinstance(self.proj_out, anyflow2CurvatureHead):
+        if isinstance(self.proj_out, Anyflow2CurvatureHead):
             end = torch.as_tensor(r_timestep, device=timestep.device, dtype=timestep.dtype).expand(batch)
             output = self.proj_out.integrate(output, timestep, end, query_timesteps, query_r_timesteps)
         if output.ndim == 4:

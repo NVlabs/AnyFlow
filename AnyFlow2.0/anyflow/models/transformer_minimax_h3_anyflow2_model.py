@@ -25,7 +25,7 @@ from anyflow.utils.logger_util import get_logger
 from anyflow.utils.registry import MODEL_REGISTRY
 
 
-class anyflow2CurvatureHead(torch.nn.Module):
+class Anyflow2CurvatureHead(torch.nn.Module):
     """Triangular bases in global raw time, averaged over H3 model time."""
 
     def __init__(self, base_proj: torch.nn.Linear, num_horizon_basis: int, shift: float):
@@ -123,7 +123,7 @@ class anyflow2CurvatureHead(torch.nn.Module):
         if (query_timesteps is None) != (query_r_timesteps is None):
             raise ValueError('query_timesteps and query_r_timesteps must be passed together for AnyFlow2 curvature head.')
         if r_timestep is None:
-            raise ValueError('anyflow2CurvatureHead requires r_timestep.')
+            raise ValueError('Anyflow2CurvatureHead requires r_timestep.')
 
         has_explicit_query = query_timesteps is not None
         assert timestep.ndim == 2 and r_timestep.ndim == 2
@@ -155,8 +155,8 @@ class MiniMaxH3AnyFlow2Transformer3DModel(MiniMaxH3Transformer3DModel):
         self.register_buffer('delta_emb_gate', torch.tensor([self.config.gate_value], dtype=torch.float32), persistent=False)
 
     def setup_continuous_basis_model(self, num_horizon_basis: int, video_shift: float, audio_shift: float):
-        self.proj_out = anyflow2CurvatureHead(self.proj_out, num_horizon_basis, video_shift)
-        self.audio_proj_out = anyflow2CurvatureHead(self.audio_proj_out, num_horizon_basis, audio_shift)
+        self.proj_out = Anyflow2CurvatureHead(self.proj_out, num_horizon_basis, video_shift)
+        self.audio_proj_out = Anyflow2CurvatureHead(self.audio_proj_out, num_horizon_basis, audio_shift)
         get_logger().info(
             f'Replaced MiniMax H3 output heads with raw-time bases: num_horizon_basis={num_horizon_basis}, '
             f'video_shift={video_shift}, audio_shift={audio_shift}.'
@@ -233,12 +233,12 @@ class MiniMaxH3AnyFlow2Transformer3DModel(MiniMaxH3Transformer3DModel):
             else:
                 hidden_states = block(hidden_states, temb, adaln_indices, rotary_emb)
 
-        if isinstance(proj_out, anyflow2CurvatureHead):
+        if isinstance(proj_out, Anyflow2CurvatureHead):
             head_dtype = proj_out.basis_proj.weight.dtype
         else:
             head_dtype = proj_out.weight.dtype
         hidden_states = norm_out(hidden_states, temb, timestep_indices).to(head_dtype)
-        if isinstance(proj_out, anyflow2CurvatureHead):
+        if isinstance(proj_out, Anyflow2CurvatureHead):
             token_timestep = timestep.index_select(0, timestep_indices).unsqueeze(0)
             token_r_timestep = None if r_timestep is None else r_timestep.index_select(0, timestep_indices).unsqueeze(0)
             token_query_timesteps = None

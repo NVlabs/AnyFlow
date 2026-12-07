@@ -22,7 +22,7 @@ from diffusers.models.modeling_outputs import Transformer2DModelOutput
 from anyflow.utils.registry import MODEL_REGISTRY
 
 
-class anyflow2CurvatureHead(torch.nn.Module):
+class Anyflow2CurvatureHead(torch.nn.Module):
     """Project tokens into raw-time bases and read point or interval velocities."""
 
     def __init__(self, base_proj: torch.nn.Linear, num_horizon_basis: int, shift: float):
@@ -112,7 +112,7 @@ class anyflow2CurvatureHead(torch.nn.Module):
 class Flux1AnyFlow2Transformer2DModel(FluxTransformer2DModel):
 
     def setup_continuous_basis_model(self, num_horizon_basis=64, shift=3.158192909689767):
-        self.proj_out = anyflow2CurvatureHead(self.proj_out, num_horizon_basis, shift)
+        self.proj_out = Anyflow2CurvatureHead(self.proj_out, num_horizon_basis, shift)
 
     def forward(self, hidden_states, timestep, encoder_hidden_states, r_timestep=None, query_timesteps=None, query_r_timesteps=None, return_dict=True):
         if hidden_states.ndim != 4:
@@ -135,7 +135,7 @@ class Flux1AnyFlow2Transformer2DModel(FluxTransformer2DModel):
                                  img_ids=image_ids,
                                  txt_ids=text_ids,
                                  return_dict=False)[0]
-        if isinstance(self.proj_out, anyflow2CurvatureHead):
+        if isinstance(self.proj_out, Anyflow2CurvatureHead):
             end = torch.as_tensor(r_timestep, device=timestep.device, dtype=timestep.dtype).expand(batch)
             output = self.proj_out.integrate(output, timestep, end, query_timesteps, query_r_timesteps)
 

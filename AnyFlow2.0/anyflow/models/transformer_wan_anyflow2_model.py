@@ -26,7 +26,7 @@ from anyflow.utils.logger_util import get_logger
 from anyflow.utils.registry import MODEL_REGISTRY
 
 
-class anyflow2CurvatureHead(torch.nn.Module):
+class Anyflow2CurvatureHead(torch.nn.Module):
     """Global raw-time triangular bases, averaged over model time, with [B, F, Q] queries."""
 
     def __init__(self, base_proj: torch.nn.Linear, num_horizon_basis: int, shift: float, num_train_timesteps: int = 1000):
@@ -130,7 +130,7 @@ class anyflow2CurvatureHead(torch.nn.Module):
         query_r_timesteps=None,
     ):
         if r_timestep is None:
-            raise ValueError('anyflow2CurvatureHead requires r_timestep.')
+            raise ValueError('Anyflow2CurvatureHead requires r_timestep.')
 
         assert timestep.ndim == 2 and r_timestep.ndim == 2
         has_explicit_query = query_timesteps is not None
@@ -165,7 +165,7 @@ class WanAnyFlow2Transformer3DModel(WanTransformer3DModel):
         self.register_buffer('delta_emb_gate', torch.tensor([self.config.gate_value], dtype=torch.float32), persistent=False)
 
     def setup_continuous_basis_model(self, num_horizon_basis: int, shift: float, num_train_timesteps: int = 1000):
-        self.proj_out = anyflow2CurvatureHead(self.proj_out, num_horizon_basis, shift, num_train_timesteps)
+        self.proj_out = Anyflow2CurvatureHead(self.proj_out, num_horizon_basis, shift, num_train_timesteps)
         get_logger().info(
             f'Replaced Wan output head with raw-time bases: num_horizon_basis={num_horizon_basis}, '
             f'shift={shift}, num_train_timesteps={num_train_timesteps}.'
@@ -296,7 +296,7 @@ class WanAnyFlow2Transformer3DModel(WanTransformer3DModel):
         scale = scale.to(hidden_states.device)
 
         hidden_states = (self.norm_out(hidden_states.float()) * (1 + scale) + shift).type_as(hidden_states)
-        if isinstance(self.proj_out, anyflow2CurvatureHead):
+        if isinstance(self.proj_out, Anyflow2CurvatureHead):
             hidden_states = self.proj_out(
                 hidden_states,
                 timestep=timestep,
