@@ -124,6 +124,7 @@ val:
     num_frames: 124
     fps: 24
     output_type: pil
+
 # logging settings
 logger:
   print_freq: 1

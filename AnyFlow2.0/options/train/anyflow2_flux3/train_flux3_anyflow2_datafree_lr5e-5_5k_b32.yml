@@ -111,6 +111,7 @@ val:
     width: 1024
     seed: [0, 1]
     num_inference_steps: [4]
+
 # logging settings
 logger:
   print_freq: 1
