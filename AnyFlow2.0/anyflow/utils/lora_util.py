@@ -104,9 +104,6 @@ def load_pretrained_transformer_state(transformer, transformer_cfg):
         ):
             state_dict = expand_singlehead_lora(state_dict, num_horizon_basis)
             get_logger().info(f'Expanded H3 single-head LoRA into {num_horizon_basis} identical AnyFlow2 bases.')
-        copied_keys = _init_missing_delta_lora_from_time_embedder(transformer, state_dict)
-        if copied_keys:
-            get_logger().info(f'Initialized missing delta_embedder LoRA from time_embedder: {copied_keys}')
     else:
         load_type = 'full'
 
@@ -129,18 +126,3 @@ def load_pretrained_transformer_state(transformer, transformer_cfg):
             f'missing_keys: {missing_keys}, unexpected_keys: {unexpected_keys}'
         )
     return missing_keys, unexpected_keys
-
-
-def _init_missing_delta_lora_from_time_embedder(transformer, state_dict):
-    model_state_dict = transformer.state_dict()
-    copied_keys = []
-    delta_keys = {key.rsplit('delta_embedder.', 1)[1]: key for key in model_state_dict if 'delta_embedder.' in key}
-    for src_key, tensor in list(state_dict.items()):
-        if 'time_embedder.' not in src_key or not any(lora_key in src_key for lora_key in LORA_STATE_KEYS):
-            continue
-        dst_key = delta_keys.get(src_key.rsplit('time_embedder.', 1)[1])
-        if dst_key is None or dst_key in state_dict:
-            continue
-        state_dict[dst_key] = tensor.clone()
-        copied_keys.append(dst_key)
-    return copied_keys

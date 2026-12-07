@@ -80,10 +80,6 @@ class MinMaxH3AnyFlow2Trainer(AnyFlow2SeedMixin, MinMaxH3Trainer):
         self.patch_size = tuple(transformer.config.patch_size)
         self.audio_in_channels = transformer.config.audio_in_channels
 
-        if not freeze_weight and 'flowmap_cfg' in transformer_cfg:
-            transformer.register_to_config(gate_value=transformer_cfg['flowmap_cfg']['gate_value'], deltatime_type=transformer_cfg['flowmap_cfg']['deltatime_type'])
-            transformer.setup_flowmap_model()
-
         if not freeze_weight and 'continuous_basis_cfg' in transformer_cfg:
             transformer.setup_continuous_basis_model(**transformer_cfg['continuous_basis_cfg'])
 

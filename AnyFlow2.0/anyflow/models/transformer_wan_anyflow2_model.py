@@ -14,7 +14,6 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import copy
 from typing import Any
 
 import torch
@@ -158,65 +157,12 @@ class Anyflow2CurvatureHead(torch.nn.Module):
 
 @MODEL_REGISTRY.register()
 class WanAnyFlow2Transformer3DModel(WanTransformer3DModel):
-    _keep_in_fp32_modules = [*WanTransformer3DModel._keep_in_fp32_modules, 'delta_embedder']
-
-    def setup_flowmap_model(self):
-        self.delta_embedder = copy.deepcopy(self.condition_embedder.time_embedder)
-        self.register_buffer('delta_emb_gate', torch.tensor([self.config.gate_value], dtype=torch.float32), persistent=False)
-
     def setup_continuous_basis_model(self, num_horizon_basis: int, shift: float, num_train_timesteps: int = 1000):
         self.proj_out = Anyflow2CurvatureHead(self.proj_out, num_horizon_basis, shift, num_train_timesteps)
         get_logger().info(
             f'Replaced Wan output head with raw-time bases: num_horizon_basis={num_horizon_basis}, '
             f'shift={shift}, num_train_timesteps={num_train_timesteps}.'
         )
-
-    def build_anyflow2_condition_embedding(
-        self,
-        timestep: torch.Tensor,
-        r_timestep: torch.Tensor,
-        encoder_hidden_states: torch.Tensor,
-        encoder_hidden_states_image: torch.Tensor | None = None,
-        timestep_seq_len: int | None = None,
-    ):
-        deltatime_type = getattr(self.config, 'deltatime_type', None)
-        if r_timestep is None or deltatime_type is None:
-            return self.condition_embedder(
-                timestep, encoder_hidden_states, encoder_hidden_states_image, timestep_seq_len=timestep_seq_len
-            )
-
-        if deltatime_type == 'r':
-            delta_timestep = r_timestep
-        elif deltatime_type == 't-r':
-            delta_timestep = timestep - r_timestep
-        else:
-            raise NotImplementedError(f'Unsupported deltatime_type: {deltatime_type}')
-
-        timestep = self.condition_embedder.timesteps_proj(timestep)
-        delta_timestep = self.condition_embedder.timesteps_proj(delta_timestep)
-        if timestep_seq_len is not None:
-            timestep = timestep.unflatten(0, (-1, timestep_seq_len))
-            delta_timestep = delta_timestep.unflatten(0, (-1, timestep_seq_len))
-
-        time_embedder_dtype = next(iter(self.condition_embedder.time_embedder.parameters())).dtype
-        if timestep.dtype != time_embedder_dtype and time_embedder_dtype != torch.int8:
-            timestep = timestep.to(time_embedder_dtype)
-        temb = self.condition_embedder.time_embedder(timestep).type_as(encoder_hidden_states)
-
-        delta_embedder_dtype = next(iter(self.delta_embedder.parameters())).dtype
-        if delta_timestep.dtype != delta_embedder_dtype and delta_embedder_dtype != torch.int8:
-            delta_timestep = delta_timestep.to(delta_embedder_dtype)
-        delta_temb = self.delta_embedder(delta_timestep).type_as(encoder_hidden_states)
-
-        gate = self.delta_emb_gate.to(device=temb.device, dtype=temb.dtype)
-        temb = (1 - gate) * temb + gate * delta_temb
-        timestep_proj = self.condition_embedder.time_proj(self.condition_embedder.act_fn(temb))
-
-        encoder_hidden_states = self.condition_embedder.text_embedder(encoder_hidden_states)
-        if encoder_hidden_states_image is not None:
-            encoder_hidden_states_image = self.condition_embedder.image_embedder(encoder_hidden_states_image)
-
-        return temb, timestep_proj, encoder_hidden_states, encoder_hidden_states_image
 
     @apply_lora_scale('attention_kwargs')
     def forward(
@@ -250,9 +196,8 @@ class WanAnyFlow2Transformer3DModel(WanTransformer3DModel):
         else:
             ts_seq_len = None
 
-        temb, timestep_proj, encoder_hidden_states, encoder_hidden_states_image = self.build_anyflow2_condition_embedding(
+        temb, timestep_proj, encoder_hidden_states, encoder_hidden_states_image = self.condition_embedder(
             timestep.flatten() if timestep.ndim == 2 else timestep,
-            r_timestep.flatten() if timestep.ndim == 2 and r_timestep is not None else r_timestep,
             encoder_hidden_states,
             encoder_hidden_states_image,
             timestep_seq_len=ts_seq_len,

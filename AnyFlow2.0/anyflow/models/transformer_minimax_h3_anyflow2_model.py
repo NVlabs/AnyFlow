@@ -14,8 +14,6 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import copy
-
 import torch
 from diffusers import MiniMaxH3Transformer3DModel
 from diffusers.models.transformers.transformer_minimax_h3 import MINIMAX_H3_MODALITY_NUM, MiniMaxH3TransformerOutput
@@ -148,12 +146,6 @@ class Anyflow2CurvatureHead(torch.nn.Module):
 
 @MODEL_REGISTRY.register()
 class MiniMaxH3AnyFlow2Transformer3DModel(MiniMaxH3Transformer3DModel):
-    _keep_in_fp32_modules = [*MiniMaxH3Transformer3DModel._keep_in_fp32_modules, 'delta_embedder']
-
-    def setup_flowmap_model(self):
-        self.delta_embedder = copy.deepcopy(self.time_embedder)
-        self.register_buffer('delta_emb_gate', torch.tensor([self.config.gate_value], dtype=torch.float32), persistent=False)
-
     def setup_continuous_basis_model(self, num_horizon_basis: int, video_shift: float, audio_shift: float):
         self.proj_out = Anyflow2CurvatureHead(self.proj_out, num_horizon_basis, video_shift)
         self.audio_proj_out = Anyflow2CurvatureHead(self.audio_proj_out, num_horizon_basis, audio_shift)
@@ -161,26 +153,6 @@ class MiniMaxH3AnyFlow2Transformer3DModel(MiniMaxH3Transformer3DModel):
             f'Replaced MiniMax H3 output heads with raw-time bases: num_horizon_basis={num_horizon_basis}, '
             f'video_shift={video_shift}, audio_shift={audio_shift}.'
         )
-
-    def _build_anyflow2_temb(self, timestep, r_timestep):
-        temb = self.time_proj(timestep)
-        temb = self.time_embedder(temb.to(self.time_embedder.linear_1.weight.dtype))
-
-        deltatime_type = getattr(self.config, 'deltatime_type', None)
-        if r_timestep is None or deltatime_type is None:
-            return temb
-
-        if deltatime_type == 'r':
-            delta_timestep = r_timestep
-        elif deltatime_type == 't-r':
-            delta_timestep = timestep - r_timestep
-        else:
-            raise NotImplementedError(f'Unsupported deltatime_type: {deltatime_type}')
-
-        delta_temb = self.time_proj(delta_timestep)
-        delta_temb = self.delta_embedder(delta_temb.to(self.delta_embedder.linear_1.weight.dtype))
-        gate = self.delta_emb_gate.to(device=temb.device, dtype=temb.dtype)
-        return (1 - gate) * temb + gate * delta_temb.to(temb.dtype)
 
     @apply_lora_scale('attention_kwargs')
     def forward(
@@ -223,7 +195,8 @@ class MiniMaxH3AnyFlow2Transformer3DModel(MiniMaxH3Transformer3DModel):
         hidden_states = hidden_states.index_copy(1, video_indices, video_embeds.to(text_embeds.dtype))
         hidden_states = hidden_states.index_copy(1, audio_indices, audio_embeds.to(text_embeds.dtype))
 
-        temb = self._build_anyflow2_temb(timestep, r_timestep)
+        temb = self.time_proj(timestep)
+        temb = self.time_embedder(temb.to(self.time_embedder.linear_1.weight.dtype))
         adaln_indices = timestep_indices * MINIMAX_H3_MODALITY_NUM + token_tags
 
         blocks, norm_out, proj_out, audio_proj_out = self.transformer_blocks, self.norm_out, self.proj_out, self.audio_proj_out

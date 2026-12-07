@@ -73,10 +73,6 @@ class WanAnyFlow2Trainer(AnyFlow2SeedMixin, WanTrainer):
         transformer = build_model(transformer_cfg['model_type']).from_pretrained(transformer_cfg['model_name'], subfolder='transformer')
         set_model_attention_backend(transformer, transformer_cfg.get('attn_backend'))
 
-        if not freeze_weight and 'flowmap_cfg' in transformer_cfg:
-            transformer.register_to_config(gate_value=transformer_cfg['flowmap_cfg']['gate_value'], deltatime_type=transformer_cfg['flowmap_cfg']['deltatime_type'])
-            transformer.setup_flowmap_model()
-
         if not freeze_weight and 'continuous_basis_cfg' in transformer_cfg:
             transformer.setup_continuous_basis_model(**transformer_cfg['continuous_basis_cfg'])
 
