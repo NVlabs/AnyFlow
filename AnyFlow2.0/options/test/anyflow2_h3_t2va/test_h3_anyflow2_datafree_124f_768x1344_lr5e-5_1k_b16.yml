@@ -41,10 +41,10 @@ models:
     load: true
   scheduler_cfg:
     shift: 12.0
-    final_step_size_scale: 0.6
+    final_step_size_scale: 0.5
   audio_scheduler_cfg:
     shift: 3.0
-    final_step_size_scale: 0.6
+    final_step_size_scale: 0.5
   audio_cfg:
     fps: 24
     channels: 2
