@@ -107,6 +107,16 @@ Select another task with `task`:
 
 Edit the prompts in `assets/validation/` or [demo.py](demo.py) to use your own inputs.
 
+### 💻 Native C++/CUDA Inference (tela)
+
+A third-party C++/CUDA inference engine is available at [sfumato-ai/tela](https://github.com/sfumato-ai/tela), supporting AnyFlow 2.0's 128-basis continuous-horizon head for `H3-Ref2VA-33B` and `H3-T2VA-33B` with 4-step default or arbitrary *n*-step schedules, `:fold` / `:branch` LoRA execution, INT8 / W4A8 / NVFP4 quantization, and joint 32 kHz audio generation. Converted Apache-2.0 `.safetensors` weights are hosted at [sfumato-ai/AnyFlow2-H3-safetensors](https://huggingface.co/sfumato-ai/AnyFlow2-H3-safetensors), or upstream `.pt` checkpoints can be converted directly with [`scripts/convert_anyflow2.py`](https://github.com/sfumato-ai/tela/blob/main/scripts/convert_anyflow2.py).
+
+```bash
+tela render --preset anyflow2-ref2va --quant dit=int8 --quant text=int8 \
+  --ref ref.png --size 736x1312 --frames 107 --audio generate \
+  --prompt "<your prompt>" -o out.mp4
+```
+
 ## 🏋️ Training
 
 ### Data preparation
