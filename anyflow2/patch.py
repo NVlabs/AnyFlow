@@ -55,7 +55,10 @@ def install():
 
 def wrapper(executor, *args, **kwargs):
     """Carries the workflow's head and stream shifts into the output layer for one model call."""
-    options = kwargs.get("transformer_options") or {}
+    options = kwargs.get("transformer_options")
+    if options is None and len(args) > 3:
+        options = args[3]
+    options = options or {}
     head = options.get("anyflow2_head")
     state = None if head is None else (
         head,
